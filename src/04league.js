@@ -194,12 +194,12 @@ function progress(p,t){
   // Games are the lesson. From the record: a season mostly lost costs a young man about five
   // points against his healthy peers, and veterans about three. Minutes per game add nothing on
   // top once you know how good he already is, and neither does career mileage once you know his age.
-  const ms=missed(p); const lost=(p.age<=24?3:2.2)*(ms-.2)+(p.age<=24?4.5:p.age<=29?5:2)*Math.max(0,ms-.5); d-=lost>0?lost*(liveDev(p,"heal")?.4:liveDev(p,"slow")?1.4:1):lost; let coach=0;
+  const rook=!(p.st&&p.st.gp)&&(p.exp||0)<=0&&p.dr&&p.dr.y===S.year-1; const ms=rook?.2:missed(p); const lost=(p.age<=24?3:2.2)*(ms-.2)+(p.age<=24?4.5:p.age<=29?5:2)*Math.max(0,ms-.5); d-=lost>0?lost*(liveDev(p,"heal")?.4:liveDev(p,"slow")?1.4:1):lost; let coach=0;
   if(p.age<=25&&t){ coach=(((t.staff.PD?t.staff.PD.dev:45)*.6+(t.staff.HC?t.staff.HC.dev:45)*.4)-68)*.030+.28*(effLvl(t,"train")-2); d+=coach; const r=roster(t); if(r.some(q=>q!==p&&hasTrait(q,"mentor")&&Math.abs(q.pos-p.pos)<=1)) d+=.35; if(r.some(q=>q!==p&&hasTrait(q,"coldshoulder")&&Math.abs(q.pos-p.pos)<=1)) d-=.4; }
   if(hasTrait(p,"gymrat")) d+=.6; if(hasTrait(p,"coasts")) d-=.4; d+=(p.wrk-66)*.012+gauss(0,p.age<=24?2.12:1.75); if(p.st&&p.st.min>1000) d+=clamp((value(p)/(p.st.min/1000)-(p.ovr-76)*.38)*.10,-.6,.8);
   // the top is hard to hold: since 1998 stars have slipped sooner and faster than everybody else
   if(p.age>=24&&p.ovr>=79) d-=lerpT(p.ovr,[79,85,90],[.3,1,1.15])*(p.age>=29?1.15:1);
-  d=clamp(devPre(p,d,ms,coach)-(p.ie||0)+(p.mo||0),-9,10); p.ie=0;p.mo=0; p.o0=p.ovr; const bf={ovr:p.ovr,thr:p.a.thr,iq:p.a.iq}; p.lastPts=pg(p,"pts"); shiftOVR(p,d,d<0&&p.age>=29?OLD:YOUNG); if(hasTrait(p,"film")) p.a.iq=c99(p.a.iq+2); devPost(p,bf,ms,d,t);
+  d=clamp(devPre(p,d,ms,coach)-(p.ie||0)+(p.mo||0),-9,10); if(rook) d=clamp(d<0?-d*.35:d*.8,0,6); /* he hasn't played yet: a first summer is work, not a verdict */ p.ie=0;p.mo=0; p.o0=p.ovr; const bf={ovr:p.ovr,thr:p.a.thr,iq:p.a.iq}; p.lastPts=pg(p,"pts"); shiftOVR(p,d,d<0&&p.age>=29?OLD:YOUNG); if(hasTrait(p,"film")) p.a.iq=c99(p.a.iq+2); devPost(p,bf,ms,d,t);
   p.a.sta=c99(p.a.sta+(p.age<=23?2:p.age>=32?-2:0)+gauss(0,1)); p.a.dur=c99(p.a.dur+(p.age>=31?-.6:0)+clamp((.16-(p.mi||0)/82)*15,-9,2.2)+gauss(0,1.5)); // men who miss games miss more games
   p.peak=Math.max(p.peak||0,p.ovr);
   // the ceiling moves too: buildings, minutes and men change it
@@ -221,7 +221,7 @@ function rollYear(){
    drifts, the ruler moves back, so an 85 means the same thing in year twenty. */
 const BANDS=[[0,12],[12,50],[50,150],[150,430]];
 function bandMeans(){ const o=Object.values(S.players).filter(p=>!p.ret&&p.pro!==false&&(p.team>=0||p.ovr>=66)).sort((a,b)=>b.ovr-a.ovr); return [BANDS.map(([a,b])=>avg(o.slice(a,b).map(p=>p.ovr))),o]; }
-function anchor(){ const [m,o]=bandMeans(); if(!S.anch){ return; } const mid=[95,87,79,68], off=m.map((x,i)=>clamp((S.anch[i]-x)*.75,-3.5,3.5)); for(const p of o){ const d=lerpT(p.ovr,mid.slice().reverse(),off.slice().reverse()); if(Math.abs(d)>=.4){ shiftOVR(p,d); p.pot=c99(Math.max(p.ovr,p.pot+d*.8)); } } }
+function anchor(){ const [m,o]=bandMeans(); if(!S.anch){ return; } const mid=[95,87,79,68], off=m.map((x,i)=>clamp((S.anch[i]-x)*.75,-3.5,3.5)); for(const p of o){ const d=lerpT(p.ovr,mid.slice().reverse(),off.slice().reverse()); if(d<0&&(p.exp||0)<=0) continue; if(Math.abs(d)>=.4){ shiftOVR(p,d); p.pot=c99(Math.max(p.ovr,p.pot+d*.8)); } } }
 /* training camp: everyone finds out what the summer did */
 const lineOf=a=>{const o={};SK.forEach((k,i)=>o[k]=a[i]||0);return o;};
 function campProgress(){

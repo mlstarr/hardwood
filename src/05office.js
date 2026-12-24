@@ -41,7 +41,7 @@ function takeJob(id){ const old=me(); old.manual=0; S.user=id; S.owner={m:TEAMS[
 /* ---------- coaches ---------- */
 function stockMarket(){ S.market=(S.market||[]).slice(0,4); for(const r of ["HC","HC","HC","OC","OC","DC","DC","PD","PD","PD","SD","SD"]) S.market.push(Object.assign(makeCoach(r,gauss(67,9)),{fog:ri(3,9)})); { const L=S.market.filter(c=>c.role==="PD").slice(-3), k=shuffle(Object.keys(PDS)); L.forEach((c,i)=>c.sp=k[i]); } S.scoutM=[0,1,2,3,4].map(makeScout); }
 function coachCarousel(){
-  for(const t of S.teams){ const wp=winPct(t),hc=t.staff.HC; if(!hc) continue; const exp=clamp(.5+(t.s0||0)*.032,.25,.75), over=wp-exp; for(const k of ["off","def","dev","room"]) hc[k]=c99(hc[k]+over*6-(hc[k]-72)*.07+gauss(0,1.4)); hc.yrs--;
+  for(const t of S.teams){ const wp=winPct(t),hc=t.staff.HC; if(!hc) continue; const exp=clamp(.5+(t.s0||0)*.032,.25,.75), over=wp-exp; for(const k of ["off","def","dev","room"]) hc[k]=c99(hc[k]+over*3-(hc[k]-72)*.12+gauss(0,1.8)); hc.yrs--;
     if(t.id===S.user) continue; if((over<-.10&&chance(.45))||(over<-.05&&hc.yrs<=0&&chance(.5))){ news(`${t.city} fire ${hc.name} after ${rec(t)}.`,"lg"); if(hc.off+hc.def>=145){ hc.yrs=3;hc.fog=2; (S.market=S.market||[]).unshift(hc); } const inn=S.market&&S.market.findIndex(c=>c.role==="HC"&&c!==hc); let n; if(inn>=0&&chance(.6)) n=S.market.splice(inn,1)[0]; else n=makeCoach("HC",gauss(70,7)); n.yrs=4; t.staff.HC=n;t.os=n.os;t.ds=n.ds; news(`${t.city} hire ${n.name}.`,"lg"); }
     else if(hc.yrs<=0) hc.yrs=ri(2,4); for(const r of ["OC","DC","PD","SD"]) if(chance(.12)) t.staff[r]=makeCoach(r); }
   stockMarket();

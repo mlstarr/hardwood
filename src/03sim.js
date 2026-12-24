@@ -145,7 +145,7 @@ function* playGame(hid,aid,opt){
         else if(zone===2){ pm=BASE.mid+(m.e.mid-68)*.0062+bump*.0003+smart-con*.0027+crea*.6-load+cb+(def.t.ds==="drop"?.012:0); sf=BASE.sf2*.55; }
         else { pm=BASE.thr+(m.e.thr-68)*.0044+smart*.9-(D.perD-67)*.0017-con*.0015+crea*.9+sp*.25-load*.8+cb*.7+(def.t.ds==="zone"?.006:def.t.ds==="switch"?-.006:0)+(def.plan==="paint"?.012:0); sf=BASE.sf3; }
         // leads get protected and deficits get attacked: the reason real games tighten
-        pm+=ch+(TN(def)[2]||0)*.15+(TN(def)[3]||0)*.08; /* crashing the glass gives up the break, gambling gives up the lane */ pm-=tacD+clamp(diff,-30,30)*.0024; sf*=clamp(1+(m.e.drw-66)*.021+bump*.003,.45,1.9)*clamp(1-D.IQ*.006,.85,1.15)*clamp(g.pf/4.5,.7,1.4)*(def.t.ds==="blitz"?1.05:1); pm=clamp(pm,.12,.9);
+        pm+=ch+(TN(def)[2]||0)*.21+(TN(def)[3]||0)*.08; /* crashing the glass gives up the break, gambling gives up the lane */ pm-=tacD+clamp(diff,-30,30)*.0024; sf*=clamp(1+(m.e.drw-66)*.021+bump*.003,.45,1.9)*clamp(1-D.IQ*.006,.85,1.15)*clamp(g.pf/4.5,.7,1.4)*(def.t.ds==="blitz"?1.05:1); pm=clamp(pm,.12,.9);
         const pts=zone===3?3:2; if(guard===1&&feed&&cl) m._cl=1;
         if(chance(sf)){ pfoul(); if(chance(pm*(zone===1?.52:.26))){ m.L.fgm++;m.L.fga++;if(zone===3){m.L.tpm++;m.L.tpa++;} m.L.pts+=pts; sc(pts); fts(m,1); if(cl)say(q,clock,`${m.p.l} scores through contact.`);} else { const n=zone===3?3:2; if(!fts(m,n)&&board()) again=true; if(cl) say(q,clock,`${m.p.l} to the line.`); } force=null; three=null; continue; }
         m.L.fga++; if(zone===3) m.L.tpa++;

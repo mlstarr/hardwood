@@ -17,6 +17,8 @@ _m={k:sum(PRI[p][k] for p in PRI)/5 for k in SK}
 PRI={p:{k:.5*PRI[p][k]+.5*_m[k] for k in SK} for p in PRI}
 # what the game engine itself pays for, by position (residuals of 220 players priced on a neutral team)
 import json as _j,os as _o
+_g=dict(per=1.3,iq=1.25,orb=1.3,ath=1.3,stl=1.15,drw=.6,hnd=.8,pas=.85,ftr=.7,spd=.75,fin=.95) # v0.9.1 engine, 220 men, split-half check
+PRI={p:{k:PRI[p][k]*_g.get(k,1) for k in SK} for p in PRI}
 _a=_j.load(open('data/adj.json')) if _o.path.exists('data/adj.json') else {}
 PRI={p:{k:max(.004,PRI[p][k]+_a.get(str(p),{}).get(k,0)) for k in SK} for p in PRI}
 OV={}
