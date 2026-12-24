@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+# third-party stats and working files: inputs to the ratings, not ours to redistribute
+data/*.pkl
+data/*.json
+data/*.txt
+data/*_v02.py
