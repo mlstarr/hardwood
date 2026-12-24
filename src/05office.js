@@ -123,6 +123,20 @@ function verdict(t,gets,gives,buyer){
   const bid=pv.length&&t.id!==S.user?clamp((Math.max(...pv.map(p=>suitors(p).length))-2)*.012,0,.09):0;
   const need=(r>0?r*(1.04+bid+fav)*star:r*.95)+(t.agg||.5)*18, eff=g-bodies+clamp(money,-160,160); const why=[]; for(const p of pg_.concat(pv)) for(const w of privValue(p,t).why) if((w[2]>0)===pg_.includes(p)||w[2]<0) why.push([w[0],w[1],pg_.includes(p)?w[2]:-w[2]]); if(bid>=.03) why.push([bid*r,`${plural(suitors(pv.slice().sort((a,b)=>suitors(b).length-suitors(a).length)[0]).length,"other club")} have asked about him.`,-1]); if(fav>=.05) why.push([fav*r,"They won't do a contender any favors.",-1]); if(money>=25) why.push([money,"It trims their tax bill.",1]); else if(money<=-25) why.push([-money,"It adds to a tax bill their owner already dislikes.",-1]);
   return {ok:eff>=need,eff:Math.round(eff),need:Math.round(need),gap:Math.round(eff-need),why:why.sort((a,b)=>b[0]-a[0]).slice(0,3)}; }
+/* An offer they made is an offer they'll honor. verdict() prices a deal you bring to them, with a
+   markup for asking; once they've named a package themselves, it stands for a week, and anything you
+   change is weighed against it at their own prices. */
+const sameA=(a,b)=>a.p!==undefined?a.p===b.p:!!b.k&&a.k===b.k;
+const offerOf=(t,want,give)=>({t:t.id,a:want.slice(),b:give.slice(),d:S.day,ph:S.phase,y:S.year});
+const ownsA=(t,x)=>x.p!==undefined?!!P(x.p)&&P(x.p).team===t.id:t.picks.includes(x.k);
+function dealWith(t,R,u){ // R.a is what we send, R.b is what they send
+  const v=verdict(t,R.a,R.b,u), o=R.of; if(!o||o.t!==t.id||o.y!==S.year||o.ph!==S.phase||S.day-o.d>7||!o.a.every(x=>ownsA(u,x))||!o.b.every(x=>ownsA(t,x))) return v;
+  if(!o.a.every(x=>R.a.some(y=>sameA(x,y)))) return v; // the man they called about has to be in it
+  const more=R.a.filter(y=>!o.a.some(x=>sameA(x,y))), cut=o.b.filter(x=>!R.b.some(y=>sameA(x,y))), ask=R.b.filter(y=>!o.b.some(x=>sameA(x,y)));
+  if(ask.some(y=>y.p!==undefined&&P(y.p).ovr>=80)) return v;
+  const d=sum(more.concat(cut).map(x=>aval(x,t)))-sum(ask.map(x=>Math.max(0,aval(x,t))*1.1))-Math.max(0,more.filter(x=>x.p!==undefined).length-ask.filter(x=>x.p!==undefined).length)*22;
+  const same=!more.length&&!cut.length&&!ask.length; if(same||d>=0) return {...v,ok:true,own:same?1:2,why:same?[]:v.why};
+  return v.ok?v:{...v,gap:Math.round(Math.max(v.gap,d)),stand:1}; }
 function doTrade(A,B,ga,gb,quiet){
   const say=(g,h)=>g.map(a=>assetName(a,h)).join(", ")||"nothing"; const ta=say(ga,A.id),tb=say(gb,B.id);
   const mv=(F,G,g)=>{ for(const a of g){ if(a.p!==undefined){ const p=P(a.p); F.roster=F.roster.filter(x=>x!==p.id); G.roster.push(p.id); p.team=G.id; p.wants=0;p.gl=0;p.tenure=0;p.bird=G.id; p.mor=clamp(p.mor+(p.mor<45?18:0),5,95); if(G.id===S.user)p.us=1; } else { const i=F.picks.indexOf(a.k); if(i>=0){ F.picks.splice(i,1); G.picks.push(a.k); } S.order.forEach(s=>{ if(!s.pid&&a.k.y===S.year&&s.o===a.k.o&&s.r===a.k.r)s.t=G.id; }); } } };
