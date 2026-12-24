@@ -72,7 +72,7 @@ function runCup(){
   const mine=S.cup.ko.some(k=>k.a===S.user||k.b===S.user); if(mine){ S.owner.pat=clamp(S.owner.pat+(w.id===S.user?7:2),0,100); if(w.id===S.user){ me().cash+=6; for(const p of roster(w))p.mor=Math.min(99,p.mor+8); raiseMoment("win","The Cup",`${w.name} win it`,"A banner in December. The room is flying, and the owner noticed."); } }
 }
 /* ---------- the week ---------- */
-function weekTick(){
+function weekTick(){ if(S.day%28===0) monthTick();
   const u=me();
   for(const t of S.teams){ updateMorale(t); if(t.id!==S.user) aiWeek(t); if(chance(.3)) for(const p of roster(t)) if(p.st&&p.st.gp>12) noticeSyn(p,t); }
   for(const t of S.teams) for(const p of roster(t)) p.kn=Math.min(400,(p.kn||0)+7*(p.gl?.4:p.inj>0?.4:1)*clamp(.8+((t.staff.PD?t.staff.PD.dev:50)-60)/120,.6,1.25)); for(const t of S.teams) phaseTick(t); proScouts(u); tellCoach(u); gymTalk(u);
@@ -174,6 +174,19 @@ const AGE=[[19,2.2],[20,2.0],[21,1.5],[22,1.0],[23,.6],[24,.4],[25,.2],[26,0],[2
 const OLD={drw:1.8,ath:1.7,spd:1.6,per:1.15,stl:1.15,fin:.95,rim:.9,hnd:.9,pas:.8,orb:.9,drb:.75,str:.5,mid:.6,thr:.35,ftr:.2,iq:.1}, YOUNG={fin:1.4,drw:1.3,pas:1.3,hnd:1.3,iq:1.6,ftr:.9,mid:1,thr:.85,per:1.1,str:1,drb:.8,stl:.35,rim:.45,orb:.2,ath:.2,spd:.15};
 /* share of a season he lost: hurt counts in full, sitting healthy counts half, the G League counts as playing */
 function missed(p){ const gp=((p.st&&p.st.gp)||0)+((p.pst&&p.pst.gp)||0)*.5, gl=(p.glW||0)*3.4, hurt=Math.min(82,p.mi||0); return clamp((hurt+Math.max(0,82-hurt-gp-gl)*.5)/82,0,1); }
+/* ---------- the year between summers ----------
+   About a third of a year's growth, or decline, arrives a little at a time while the games are on.
+   What came early is taken off the summer, so a year adds up to the same as it always did. */
+const MOYR=6, MOSH=.35, MOSD=.55;
+function yearAhead(p,t){ // what the next summer would be expected to bring, luck aside
+  const a=p.age+1, b=lerpT(a,AGE.map(x=>x[0]),AGE.map(x=>x[1])); let d=b; if(a<=26) d=b*.35+(p.pot-p.ovr)*lerpT(a,[19,22,25,26],[.24,.27,.23,.17])*[.75,.92,1.05,1.2,1.4][p.dev]; else if(d<0) d*=clamp(1-p.ager*.28,.4,1.7);
+  if(a<=25&&t) d+=(((t.staff.PD?t.staff.PD.dev:45)*.6+(t.staff.HC?t.staff.HC.dev:45)*.4)-68)*.030+.28*(effLvl(t,"train")-2); if(hasTrait(p,"gymrat")) d+=.6; if(a>=24&&p.ovr>=79) d-=lerpT(p.ovr,[79,85,90],[.3,1,1.15]); return clamp(d,-5,6); }
+function nudge(p,s){ // one point, in a few places you can see
+  const W=p.age>=29&&s<0?OLD:YOUNG, from=rawOVR(p.pos,p.a), o=p.ovr, got={}; for(let i=0;i<24&&(rawOVR(p.pos,p.a)-from)*s<.95;i++){ const c=SKILLS.filter(k=>s>0?p.a[k]<97:p.a[k]>30); if(!c.length) break; const k=chance(.55)&&Object.keys(got).length?wpick(Object.entries(got)):wpick(c.map(k=>[k,(W[k]===undefined?1:W[k])*(OVRW[p.pos].w[k]||.02)])); p.a[k]=c99(p.a[k]+s); got[k]=(got[k]||0)+1; }
+  p.ovr=computeOVR(p.pos,p.a); if(p.pot<p.ovr) p.pot=p.ovr; if(p.pub<p.ovr) p.pub=p.ovr; p._pk=null; return {o,k:Object.keys(got).sort((a,b)=>got[b]-got[a])}; }
+function monthTick(){ const up=[],dn=[]; for(const t of S.teams) for(const p of roster(t)){ if(p.inj>10) continue; const g=t.w+t.l||1, mpg=p.gl?22:((p.st&&p.st.min)||0)/g, e=yearAhead(p,t)*MOSH/MOYR; p.ie=(p.ie||0)+e;
+    p.mo=(p.mo||0)+e+gauss(0,MOSD)+(p.age<=24?clamp((mpg-16)/16,-1,.8)*.09:0); if(Math.abs(p.mo)<1) continue; const s=Math.sign(p.mo); p.mo-=s; const r=nudge(p,s); if(t.id===S.user&&p.ovr!==r.o) (s>0?up:dn).push(`${p.l} ${r.o} to ${p.ovr} (${r.k.slice(0,2).map(k=>ATTRNAME[k].toLowerCase()).join(", ")})`); }
+  if(up.length) news(`Coming along this month: ${up.join("; ")}.`,"win"); if(dn.length) news(`Slipping this month: ${dn.join("; ")}.`,"bad"); }
 function progress(p,t){
   const b=lerpT(p.age,AGE.map(x=>x[0]),AGE.map(x=>x[1])); let d=b;
   if(p.age<=26){ const room=p.pot-p.ovr; d=b*.35+room*lerpT(p.age,[19,22,25,26],[.24,.27,.23,.17])*[.75,.92,1.05,1.2,1.4][p.dev]; } else if(d<0) d*=clamp(1-p.ager*.28,.4,1.7);
@@ -182,10 +195,10 @@ function progress(p,t){
   // top once you know how good he already is, and neither does career mileage once you know his age.
   const ms=missed(p); const lost=(p.age<=24?3:2.2)*(ms-.2)+(p.age<=24?4.5:p.age<=29?5:2)*Math.max(0,ms-.5); d-=lost>0?lost*(liveDev(p,"heal")?.4:liveDev(p,"slow")?1.4:1):lost; let coach=0;
   if(p.age<=25&&t){ coach=(((t.staff.PD?t.staff.PD.dev:45)*.6+(t.staff.HC?t.staff.HC.dev:45)*.4)-68)*.030+.28*(effLvl(t,"train")-2); d+=coach; const r=roster(t); if(r.some(q=>q!==p&&hasTrait(q,"mentor")&&Math.abs(q.pos-p.pos)<=1)) d+=.35; if(r.some(q=>q!==p&&hasTrait(q,"coldshoulder")&&Math.abs(q.pos-p.pos)<=1)) d-=.4; }
-  if(hasTrait(p,"gymrat")) d+=.6; if(hasTrait(p,"coasts")) d-=.4; d+=(p.wrk-66)*.012+gauss(0,p.age<=24?2.5:2.2); if(p.st&&p.st.min>1000) d+=clamp((value(p)/(p.st.min/1000)-(p.ovr-76)*.38)*.10,-.6,.8);
+  if(hasTrait(p,"gymrat")) d+=.6; if(hasTrait(p,"coasts")) d-=.4; d+=(p.wrk-66)*.012+gauss(0,p.age<=24?2.12:1.75); if(p.st&&p.st.min>1000) d+=clamp((value(p)/(p.st.min/1000)-(p.ovr-76)*.38)*.10,-.6,.8);
   // the top is hard to hold: since 1998 stars have slipped sooner and faster than everybody else
   if(p.age>=24&&p.ovr>=79) d-=lerpT(p.ovr,[79,85,90],[.3,1,1.15])*(p.age>=29?1.15:1);
-  d=clamp(devPre(p,d,ms,coach),-9,10); p.o0=p.ovr; const bf={ovr:p.ovr,thr:p.a.thr,iq:p.a.iq}; p.lastPts=pg(p,"pts"); shiftOVR(p,d,d<0&&p.age>=29?OLD:YOUNG); if(hasTrait(p,"film")) p.a.iq=c99(p.a.iq+2); devPost(p,bf,ms,d,t);
+  d=clamp(devPre(p,d,ms,coach)-(p.ie||0)+(p.mo||0),-9,10); p.ie=0;p.mo=0; p.o0=p.ovr; const bf={ovr:p.ovr,thr:p.a.thr,iq:p.a.iq}; p.lastPts=pg(p,"pts"); shiftOVR(p,d,d<0&&p.age>=29?OLD:YOUNG); if(hasTrait(p,"film")) p.a.iq=c99(p.a.iq+2); devPost(p,bf,ms,d,t);
   p.a.sta=c99(p.a.sta+(p.age<=23?2:p.age>=32?-2:0)+gauss(0,1)); p.a.dur=c99(p.a.dur+(p.age>=31?-.6:0)+clamp((.16-(p.mi||0)/82)*15,-9,2.2)+gauss(0,1.5)); // men who miss games miss more games
   p.peak=Math.max(p.peak||0,p.ovr);
   // the ceiling moves too: buildings, minutes and men change it

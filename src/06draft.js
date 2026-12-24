@@ -11,16 +11,20 @@ const HERRINGS=["Heard he's difficult. Couldn't get anyone to say why.","Didn't 
 const SCOUTACT={tape:{n:"Study film",c:3,g:16,m:5,w:["thr","pas","iq","per","hnd","mid","drw"]},game:{n:"Scout live",c:6,g:30,m:3,w:["fin","per","ath","spd","orb","drb","iq","rim"]},int:{n:"Interview",c:4,g:10,m:1,w:["iq"]},med:{n:"Medical",c:3,g:8,m:1,w:[]},work:{n:"Private workout",c:7,g:20,m:1,w:["thr","ftr","ath","str","hnd"]}};
 const blankFile=()=>({k:0,n:[],a:{},e:gauss(0,1),s:[]});
 function classCurve(){ const st=S.classStr; return r=>lerpT(r,POTX,POTY)+st; }
+/* how old men are when they're taken, 2019-2026: [to rank, share aged 18..24 on draft night] */
+const DAGE=[[2,[28,65,7,0,0,0,0]],[5,[16,56,23,5,0,0,0]],[10,[17,50,23,4,6,0,0]],[14,[15,39,20,12,8,5,1]],[20,[12,35,28,11,10,4,0]],[30,[6,38,18,16,15,7,0]],[45,[5,23,20,17,23,12,0]],[999,[3,13,13,20,23,24,4]]];
+const draftAge=rank=>wpick(DAGE.find(x=>rank<=x[0])[1].map((w,i)=>[18+i,w]).filter(x=>x[1]));
+const classOf=a=>a<=18?"Fr":a===19?(chance(.82)?"Fr":"So"):a===20?wpick([["Fr",14],["So",70],["Jr",16]]):a===21?wpick([["So",8],["Jr",68],["Sr",24]]):a===22?(chance(.2)?"Jr":"Sr"):"Sr";
 function genClass(){
   S.classStr=S.year===2027?.6:clamp(gauss(0,1.5),-3,3.2); S.prospects=[];S.scout={};S.rumors=[]; const list=[]; const N=95; const real=S.year===2027&&S.realClass?CLASS27:[]; const crv=classCurve();
   for(let i=0;i<N;i++){
     const r=real[i]; const rank=i+1; const arch=chance(.10)?"gem":chance(.11)?"fool":"norm"; let pos=r?r[2]:wpick([[1,17],[2,24],[3,22],[4,19],[5,18]]);
     const seen=crv(Math.min(95,rank)); const err=arch==="gem"?rf(6.5,15):arch==="fool"?-rf(6.5,13):gauss(0,4); const pot=clamp(seen+err+(rank<=4?-.6:0),54,97);
-    const age=r?(r[7]||19):wpick([[19,rank<=20?46:20],[20,22],[21,18],[22,rank<=20?6:24],[23,rank<=20?2:14]])+rnd()*.9; const ia=Math.floor(age);
+    const age=r?(r[7]||19):draftAge(rank)+rnd()*.9; const ia=Math.floor(age);
     const now=clamp(pot-lerpT(ia,[18,19,20,21,22,23],[12.5,10.5,8.2,6,4.2,3])+gauss(0,2.2),48,82); const o={arch:pick(ARCH[pos]),pot,exp:0,spread:6.5}; if(r){ o.name=[r[0],r[1]]; if(r[3])o.ht=r[3]; if(r[4])o.wt=r[4]; o.school=r[5]; o.arch=realArch(r); }
-    else { const s=chance(.14)?pick(INTL):wpick(SCHOOLS.map(q=>[q,(S.schoolW[q[0]]||q[3])*(rank<=20&&q[1]===1?1.7:1)])); o.school=s[0]; }
+    else { const s=chance(.17)?pick(INTL):wpick(SCHOOLS.map(q=>[q,(S.schoolW[q[0]]||q[3])*(rank<=20&&q[1]===1?1.7:1)])); o.school=s[0]; }
     const p=makePlayer(pos,now,ia,o); p.pro=false;p.st=null;p.pot=c99(pot);p.team=-1; const school=p.school; const per=r&&r[8][0]?r[8]:null;
-    const m=avg(SKILLS.map(k=>p.a[k])); p.dr={y:S.year,kind:arch,cls:r?r[6]:/Real Madrid|Barcelona|Mega|Paris|Baskonia|Cedevita|Ulm|Partizan|Melbourne|Nanterre|Cholet|NZ/.test(school)?"Intl":["Fr","Fr","So","Jr","Sr","Sr"][clamp(ia-18,0,5)],real:r?1:0,
+    const m=avg(SKILLS.map(k=>p.a[k])); p.dr={y:S.year,kind:arch,cls:r?r[6]:/Real Madrid|Barcelona|Mega|Paris|Baskonia|Cedevita|Ulm|Partizan|Melbourne|Nanterre|Cholet|NZ/.test(school)?"Intl":classOf(ia),real:r?1:0,
       stat:per||[r2(clamp(9+(p.a.fin+p.a.thr+p.a.mid-190)*.16+(p.ten.u-18)*.7+gauss(0,2),2,30)),r2(clamp((p.a.orb+p.a.drb-95)*.17,1.5,14)),r2(clamp((p.a.pas-46)*.17,.4,10))].map(x=>Math.round(x*10)/10),perKind:per?(i>=60?"per game":"per 36"):"per 36",tg:p.pot*.74+(p.ovr+9)*.26,sc:tierOf(school),reg:regionOf(school)};
     rollDev(p); p.dr.ath=p.a.ath; p.dr.hype=seen*.74+(seen-3)*.26+gauss(0,1.2); S.players[p.id]=p; list.push(p);
   }
@@ -76,7 +80,7 @@ function rosterProblem(){ const t=me(); const n=std(t).length; if(n>ROSTER_MAX) 
 function driftSchools(){ for(const s of SCHOOLS){ let w=(S.schoolW[s[0]]||s[3])*rf(.9,1.12); if(chance(.035))w*=chance(.5)?rf(1.35,1.8):rf(.5,.75); w+=(s[3]-w)*.07; S.schoolW[s[0]]=r2(clamp(w,.4,s[3]*3+6)); } }
 function startSeason(){ holdEra();
   S.phase="regular"; S.day=0; for(const t of S.teams){ if(t.id!==S.user) while(std(t).length>ROSTER_MAX||twos(t).length>TWOWAY_MAX) S.phase="regular",trimAI(t); Object.assign(t,{w:0,l:0,pf:0,pa:0,cw:0,cl:0,dw:0,dl:0,hw:0,hl:0,aw:0,al:0,strk:0,l10:[],cupW:0,cupD:0,seed:0,made:0,out:undefined,pi:0,p78:0,inPI:0}); for(let y=S.year;y<=S.year+6;y++) for(const r of [1,2]) if(!S.minted[y+"-"+r+"-"+t.id]){ S.minted[y+"-"+r+"-"+t.id]=1; t.picks.push({y,r,o:t.id}); } t.picks=t.picks.filter(k=>k.y>=S.year); t.scoutsY=0; }
-  for(const id in S.players){ const p=S.players[id]; if(p.pro===false||p.ret) continue; p.st=p.team>=0?newLine():null;p.pst=null;p.signed=0; if(p.c&&p.c.k==="x")p.c.k="m"; if(p.exp<0)p.exp=0; }
+  for(const id in S.players){ const p=S.players[id]; if(p.pro===false||p.ret) continue; p.st=p.team>=0?newLine():null;p.pst=null;p.signed=0; p.so=p.ovr; if(p.team===S.user) p.sa=SKILLS.map(k=>p.a[k]); else delete p.sa; if(p.c&&p.c.k==="x")p.c.k="m"; if(p.exp<0)p.exp=0; }
   for(const t of S.teams){ if(t.hist.length||S.year>S.gm.start) fadeChem(t); t.ps=0; for(const p of roster(t)) if(S.year>S.gm.start) growBadge(p); }
   for(const t of S.teams){ autoRotation(t,!t.manual); t.mode=modeOf(t); t.s0=strength(t); if(t.lastPct===undefined)t.lastPct=.5+t.s0*.03; } driftSchools(); buildSchedule(); S.po=null;S.champ=null;S.allstar=null;S.digest=null; genClass(); me().pts=scoutBudget(me()); S.scr=null; news(`Opening night. The ${S.year} draft class is already on the board.`,"me"); const u=me(),r=power().findIndex(x=>x.t.id===u.id)+1; news(`Preseason rankings have us ${ordinal(r)}.`,"me");
 }
