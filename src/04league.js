@@ -184,8 +184,9 @@ function yearAhead(p,t){ // what the next summer would be expected to bring, luc
 function nudge(p,s){ // one point, in a few places you can see
   const W=p.age>=29&&s<0?OLD:YOUNG, from=rawOVR(p.pos,p.a), o=p.ovr, got={}; for(let i=0;i<24&&(rawOVR(p.pos,p.a)-from)*s<.95;i++){ const c=SKILLS.filter(k=>s>0?p.a[k]<97:p.a[k]>30); if(!c.length) break; const k=chance(.55)&&Object.keys(got).length?wpick(Object.entries(got)):wpick(c.map(k=>[k,(W[k]===undefined?1:W[k])*(OVRW[p.pos].w[k]||.02)])); p.a[k]=c99(p.a[k]+s); got[k]=(got[k]||0)+1; }
   p.ovr=computeOVR(p.pos,p.a); if(p.pot<p.ovr) p.pot=p.ovr; if(p.pub<p.ovr) p.pub=p.ovr; p._pk=null; return {o,k:Object.keys(got).sort((a,b)=>got[b]-got[a])}; }
-function monthTick(){ const up=[],dn=[]; for(const t of S.teams) for(const p of roster(t)){ if(p.inj>10) continue; const g=t.w+t.l||1, mpg=p.gl?22:((p.st&&p.st.min)||0)/g, e=yearAhead(p,t)*MOSH/MOYR; p.ie=(p.ie||0)+e;
-    p.mo=(p.mo||0)+e+gauss(0,MOSD)+(p.age<=24?clamp((mpg-16)/16,-1,.8)*.09:0); if(Math.abs(p.mo)<1) continue; const s=Math.sign(p.mo); p.mo-=s; const r=nudge(p,s); if(t.id===S.user&&p.ovr!==r.o) (s>0?up:dn).push(`${p.l} ${r.o} to ${p.ovr} (${r.k.slice(0,2).map(k=>ATTRNAME[k].toLowerCase()).join(", ")})`); }
+function monthTick(){ const up=[],dn=[]; // the scale is held through the season the way camp holds it each fall
+  const [bm]=bandMeans(), hx=[68,79,87,95], hy=S.anch?bm.map((x,i)=>clamp((S.anch[i]-x)*.4,-.6,.6)).reverse():[0,0,0,0]; for(const t of S.teams) for(const p of roster(t)){ if(p.inj>10) continue; const g=t.w+t.l||1, mpg=p.gl?22:((p.st&&p.st.min)||0)/g, e=yearAhead(p,t)*MOSH/MOYR; p.ie=(p.ie||0)+e;
+    p.mo=(p.mo||0)+e+gauss(0,MOSD)+(p.age<=24?clamp((mpg-16)/16,-1,.8)*.09:0)+lerpT(p.ovr,hx,hy); if(Math.abs(p.mo)<1) continue; const s=Math.sign(p.mo); p.mo-=s; const r=nudge(p,s); if(t.id===S.user&&p.ovr!==r.o) (s>0?up:dn).push(`${p.l} ${r.o} to ${p.ovr} (${r.k.slice(0,2).map(k=>ATTRNAME[k].toLowerCase()).join(", ")})`); }
   if(up.length) news(`Coming along this month: ${up.join("; ")}.`,"win"); if(dn.length) news(`Slipping this month: ${dn.join("; ")}.`,"bad"); }
 function progress(p,t){
   const b=lerpT(p.age,AGE.map(x=>x[0]),AGE.map(x=>x[1])); let d=b;
