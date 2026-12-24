@@ -114,6 +114,8 @@ function tradeLegal(A,B,ga,gb){
 }
 /* what a club charges a buyer who is already good */
 const favTax=b=>b?clamp((strength(b)-1)*.05,0,.28):0;
+/* A GM who deals every day finds everybody on guard. Two a month is normal business; past that the price creeps up. */
+const wheeling=()=>clamp(S.trades.filter(x=>x.y===S.year&&S.day-x.d<=40&&(x.a===S.user||x.b===S.user)).length-2,0,8);
 function verdict(t,gets,gives,buyer){
   const g=sum(gets.map(a=>aval(a,t))),r=sum(gives.map(a=>aval(a,t))), ps=x=>x.filter(a=>a.p!==undefined).map(a=>P(a.p)), pg_=ps(gets), pv=ps(gives);
   const bodies=Math.max(0,pg_.length-pv.length)*22, star=pv.some(p=>p.ovr>=88&&p.age<=30)?1.18:pv.some(p=>p.ovr>=80&&p.ovr>=Math.max(0,...pg_.map(q=>q.ovr))+3)?1.09:1, fav=pv.some(p=>p.ovr>=74)?favTax(buyer):0;
@@ -121,7 +123,8 @@ function verdict(t,gets,gives,buyer){
   const pay=payroll(t), dl=sum(pg_.filter(p=>!p.tw).map(sal))-sum(pv.filter(p=>!p.tw).map(sal)), rate=pay>taxLine()||pay+dl>taxLine()?1:0, over0=Math.max(0,pay-taxLine()), over1=Math.max(0,pay+dl-taxLine()); const money=rate?(over0-over1)*2.6*clamp(1.7-OWN[t.id][2]/62,.15,1.5):0;
   // several clubs calling about the same man pushes the price up
   const bid=pv.length&&t.id!==S.user?clamp((Math.max(...pv.map(p=>suitors(p).length))-2)*.012,0,.09):0;
-  const need=(r>0?r*(1.04+bid+fav)*star:r*.95)+(t.agg||.5)*18, eff=g-bodies+clamp(money,-160,160); const why=[]; for(const p of pg_.concat(pv)) for(const w of privValue(p,t).why) if((w[2]>0)===pg_.includes(p)||w[2]<0) why.push([w[0],w[1],pg_.includes(p)?w[2]:-w[2]]); if(bid>=.03) why.push([bid*r,`${plural(suitors(pv.slice().sort((a,b)=>suitors(b).length-suitors(a).length)[0]).length,"other club")} have asked about him.`,-1]); if(fav>=.05) why.push([fav*r,"They won't do a contender any favors.",-1]); if(money>=25) why.push([money,"It trims their tax bill.",1]); else if(money<=-25) why.push([-money,"It adds to a tax bill their owner already dislikes.",-1]);
+  const wh=buyer&&buyer.id===S.user&&t.id!==S.user?wheeling()*.018:0;
+  const need=(r>0?r*(1.04+bid+fav+wh)*star:r*.95)+(t.agg||.5)*18, eff=g-bodies+clamp(money,-160,160); const why=[]; for(const p of pg_.concat(pv)) for(const w of privValue(p,t).why) if((w[2]>0)===pg_.includes(p)||w[2]<0) why.push([w[0],w[1],pg_.includes(p)?w[2]:-w[2]]); if(bid>=.03) why.push([bid*r,`${plural(suitors(pv.slice().sort((a,b)=>suitors(b).length-suitors(a).length)[0]).length,"other club")} have asked about him.`,-1]); if(wh>=.03) why.push([wh*r+20,"You've been dealing a lot lately. They're on guard.",-1]); if(fav>=.05) why.push([fav*r,"They won't do a contender any favors.",-1]); if(money>=25) why.push([money,"It trims their tax bill.",1]); else if(money<=-25) why.push([-money,"It adds to a tax bill their owner already dislikes.",-1]);
   return {ok:eff>=need,eff:Math.round(eff),need:Math.round(need),gap:Math.round(eff-need),why:why.sort((a,b)=>b[0]-a[0]).slice(0,3)}; }
 /* An offer they made is an offer they'll honor. verdict() prices a deal you bring to them, with a
    markup for asking; once they've named a package themselves, it stands for a week, and anything you
@@ -152,7 +155,7 @@ function buildOffer(buyer,seller,want,opt){
   const pk=buyer.picks.filter(k=>!k.void&&k.y<=S.year+5&&!(S.phase==="fa"&&k.y<S.year)).map(k=>({k})).sort((a,b)=>pickValue(b.k)-pickValue(a.k)); let best=null;
   shuffle(combos).sort((a,b)=>a.length-b.length); let tries=0; for(const co of combos){ if(tries>45) break; const ps=co.map(p=>({p:p.id})); if(tradeLegal(buyer,seller,ps,want)) continue; tries++; const give=ps.slice(); let v=verdict(seller,give,want,buyer); for(const a of pk){ if(v.ok||give.length>ps.length+(opt.maxPicks||4)) break; if(pickValue(a.k)>-v.gap*1.9+70) continue; give.push(a); v=verdict(seller,give,want,buyer); } if(!v.ok) continue; if(tradeLegal(buyer,seller,give,want)) continue;
     const hag=seller.id===S.user?.2:1, cost=sum(give.map(a=>aval(a,buyer))), gain=sum(want.map(a=>{ const v=aval(a,buyer); if(a.p===undefined) return v; const b=tradeValue(P(a.p)); return v>b?b+(v-b)*hag:v; })); const s=gain-cost; if(!best||s>best.s) best={give,s,cost,gain}; }
-  return best&&best.s>-(opt.reach===undefined?60:opt.reach)-best.gain*(opt.reach<=35?.02:.06)?best:null;
+  const wy=seller.id===S.user?wheeling():0; return best&&best.s>-(opt.reach===undefined?60:opt.reach)-best.gain*(opt.reach<=35?.02:.06)+wy*(6+Math.max(0,best.gain)*.022)?best:null;
 }
 const sayFor=(w,c)=>w.replace(/^They're/,c+" is").replace(/^They want/,c+" wants").replace(/^They like/,c+" likes").replace(/^They need/,c+" needs").replace(/they need/,c+" needs");
 function aiSwap(){ // two other clubs do business: a man moves when somebody else values him more than the club that has him
