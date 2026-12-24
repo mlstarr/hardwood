@@ -27,7 +27,7 @@ def line(pid):
         m=r.sort_values('g',ascending=False).iloc[0]; tms=[t for t in r.team if 'TM' not in t]
         f=lambda v:0 if v!=v else round(float(v),1)
         g=lambda v:0 if v!=v else int(round(v*1000))
-        L.append([y,'/'.join(tms[-2:]),int(m.g),f(m.mp_per_game),f(m.pts_per_game),f(m.trb_per_game),f(m.ast_per_game),f(m.stl_per_game),f(m.blk_per_game),g(m.fg_percent),g(m.x3p_percent),g(m.ft_percent)])
+        L.append([y,'/'.join(tms[-2:]),int(m.g),f(m.mp_per_game),f(m.pts_per_game),f(m.trb_per_game),f(m.ast_per_game),f(m.stl_per_game),f(m.blk_per_game),g(m.fg_percent),g(m.x3p_percent),g(m.ft_percent),f(m.tov_per_game),g(m.pts_per_game/(2*(m.fga_per_game+.44*m.fta_per_game)) if m.fga_per_game+m.fta_per_game>0 else float("nan"))])
     return L
 def split(n):
     f,_,l=n.partition(' ');return f,l

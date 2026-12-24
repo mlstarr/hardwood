@@ -33,3 +33,5 @@ td.n,table.stat td,.mcrest{white-space:nowrap}
 .why{margin:0;padding-left:18px;font-size:13.5px;display:grid;gap:3px}
 
 .note.hintn{border-left-style:dashed}
+.grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 6px}.grid5 .stat{padding:0;border:0;background:none;text-align:center}
+.statwrap table.stat td:first-child,.statwrap table.stat th:first-child{position:sticky;left:0;background:var(--card);z-index:1}.statwrap table.stat th:first-child{background:var(--paper2)}

@@ -2,7 +2,7 @@
    THE FRONT OFFICE: HARDWOOD — a pro basketball front-office simulation
    Module 1: core utilities, constants, the league
    ============================================================ */
-const APP_VERSION="0.8.2";
+const APP_VERSION="0.8.3";
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);
   t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 let RNG=mulberry32(12345);
