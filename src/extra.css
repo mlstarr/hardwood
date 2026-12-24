@@ -36,3 +36,5 @@ td.n,table.stat td,.mcrest{white-space:nowrap}
 .grid5{display:grid;grid-template-columns:repeat(5,1fr);gap:10px 6px}.grid5 .stat{padding:0;border:0;background:none;text-align:center}
 .statwrap table.stat td:first-child,.statwrap table.stat th:first-child{position:sticky;left:0;background:var(--card);z-index:1}.statwrap table.stat th:first-child{background:var(--paper2)}
 .mv{font-size:11px;font-weight:600;font-style:normal;font-family:var(--sans);margin:0 5px 0 4px;vertical-align:middle;white-space:nowrap}
+.lotcard{text-align:center;padding:14px 8px;border:1px solid var(--rule);border-radius:10px}.lotname{font-size:24px;font-weight:700;margin-top:4px}
+.lotleft{display:flex;flex-wrap:wrap;gap:8px 14px}.lotleft span{font-size:14px}.lotleft .us{font-weight:700}

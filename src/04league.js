@@ -144,19 +144,22 @@ function crown(){ const f=S.po.series.find(s=>s.r===4), t=T(f.win); S.champ=t.id
 /* ---------- the end of it ---------- */
 function endSeason(){
   S.phase="review"; for(const t of S.teams){ for(const p of roster(t)) if(p.us===undefined&&t.id===S.user) p.us=1; books(t); t.hist.unshift({y:S.year,w:t.w,l:t.l,made:t.made||0,seed:t.seed||0,out:t.out||0,ch:S.champ===t.id?1:0}); if(t.hist.length>25)t.hist.length=25; }
-  ownerReview(); buildRecap(); coachCarousel(); runLottery(); tapeWasThere(); combine(); makeOffers();
+  ownerReview(); buildRecap(); coachCarousel(); S.order=[]; S.pre=null; setLottery(); tapeWasThere(); combine(); makeOffers();
   me().pts+=scoutBudget(me())*5;
 }
 /* 3-2-1: thirty-seven balls among sixteen clubs. The three worst records get two each
    and can't fall past twelfth. Nobody picks first two years running. */
-function runLottery(){
-  const non=sortT(S.teams.filter(t=>!t.made&&!t.inPI)).reverse(); const L=[]; non.forEach((t,i)=>L.push({t:t.id,b:i<3?2:3,rel:i<3})); S.teams.filter(t=>t.inPI&&t.pi).forEach(t=>L.push({t:t.id,b:2})); S.teams.filter(t=>t.p78).forEach(t=>{ L.push({t:t.id,b:1}); });
-  const lot=L.slice(0,16); const N=lot.length, order=[]; let pool=lot.slice(); const no1=S.lastFirst;
-  for(let pk=1;pk<=N;pk++){ const must=pool.filter(x=>x.rel); let x; if(must.length&&12-pk+1<=must.length&&pk<=12) x=pick(must); else { let c=pool; if(pk===1&&no1!=null) c=c.filter(q=>q.t!==no1); if(!c.length) c=pool; x=wpick(c.map(q=>[q,q.b])); } order.push(x.t); pool=pool.filter(q=>q!==x); }
-  const rest=sortT(S.teams.filter(t=>!order.includes(t.id))).reverse().map(t=>t.id); const r1=order.concat(rest); const r2nd=order.slice().reverse().concat(rest);
-  S.lot={y:S.year,balls:lot.map(x=>[x.t,x.b]),order:r1}; S.lastFirst=r1[0]; buildOrder(r1,r2nd);
-  news(`${T(r1[0]).city} win the lottery.`,"lg"); if(order.includes(S.user)){ const p=order.indexOf(S.user)+1; news(`The ping-pong balls put our own slot ${ordinal(p)}.`,"me"); }
-}
+function lotteryPool(){ const non=sortT(S.teams.filter(t=>!t.made&&!t.inPI)).reverse(), L=[]; non.forEach((t,i)=>L.push({t:t.id,b:i<3?2:3,rel:i<3})); S.teams.filter(t=>t.inPI&&t.pi).forEach(t=>L.push({t:t.id,b:2})); S.teams.filter(t=>t.p78).forEach(t=>{ L.push({t:t.id,b:1}); }); return L.slice(0,16); }
+function drawBalls(lot,no1){ const N=lot.length, order=[]; let pool=lot.slice();
+  for(let pk=1;pk<=N;pk++){ const must=pool.filter(x=>x.rel); let x; if(must.length&&12-pk+1<=must.length&&pk<=12) x=pick(must); else { let c=pool; if(pk===1&&no1!=null) c=c.filter(q=>q.t!==no1); if(!c.length) c=pool; x=wpick(c.map(q=>[q,q.b])); } order.push(x.t); pool=pool.filter(q=>q!==x); } return order; }
+/* everybody's chances, by drawing it a couple of thousand times */
+function setLottery(){ const lot=lotteryPool(), n=2000, c={}; lot.forEach((x,i)=>c[x.t]={t:x.t,b:x.b,bad:i+1,one:0,four:0}); for(let i=0;i<n;i++) drawBalls(lot,S.lastFirst).forEach((t,j)=>{ if(!j)c[t].one++; if(j<4)c[t].four++; }); S.lotP={y:S.year,lot,odds:lot.map(x=>({...c[x.t],one:c[x.t].one/n,four:c[x.t].four/n}))}; }
+const lotteryDone=()=>!!(S.lot&&S.lot.y===S.year&&!S.lot.show);
+/* the draw. Nothing is known, and no pick changes price, until the last envelope is open */
+function drawLottery(){ if(S.lot&&S.lot.y===S.year) return; if(!S.lotP||S.lotP.y!==S.year) setLottery(); const lot=S.lotP.lot; S.lot={y:S.year,balls:lot.map(x=>[x.t,x.b]),order:drawBalls(lot,S.lastFirst),show:lot.length}; }
+function finishLottery(){ if(lotteryDone()) return; drawLottery(); const order=S.lot.order; S.lot.show=0;
+  const rest=sortT(S.teams.filter(t=>!order.includes(t.id))).reverse().map(t=>t.id), r1=order.concat(rest); S.lot.order=r1; S.lastFirst=r1[0]; buildOrder(r1,order.slice().reverse().concat(rest));
+  news(`${T(r1[0]).city} win the lottery.`,"lg"); if(order.includes(S.user)){ const p=order.indexOf(S.user)+1; news(`The ping-pong balls put our own slot ${ordinal(p)}.`,"me"); } preDraft(); }
 /* pick obligations settle once the order is known */
 function buildOrder(r1,r2nd){
   const y=S.year, own={}; for(const t of S.teams) for(const pk of t.picks) if(pk.y===y) own[pk.r+"-"+pk.o]={h:t.id,pk};

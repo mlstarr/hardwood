@@ -37,6 +37,7 @@ The scripts in `data/` are kept for reference. The raw stats files they read are
 node test/dev.js
 python3 test/ui.py
 python3 test/trade.py
+python3 test/lottery.py
 python3 test/monkey.py 7 200
 ```
 
