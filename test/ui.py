@@ -49,7 +49,7 @@ with sync_playwright() as p:
         if g.locator('[data-act="po"][data-x="all"]').count(): act('po','all')
         elif g.locator('[data-act="po"][data-x="round"]').count(): act('po','round')
         while g.locator('[data-act="moment"]').count(): act('moment')
-    shot('review',True); act('draftgo'); shot('draft'); k=0
+    shot('review',True); act('nav','draft'); shot('lottery'); act('lotnext'); act('lotall'); shot('predraft',True); act('nav','hub'); act('draftgo'); shot('draft'); k=0
     while g.evaluate('S.phase==="draft"&&!!onClock()') and k<9: act('autopick'); k+=1
     act('scramble'); shot('scramble'); act('call',i=0); act('scrdone'); shot('fa',True); act('sign',i=0) if g.locator('[data-act="sign"]').count() else act('player',i=0); shot('sign')
     act('dealgo') if g.locator('[data-act="dealgo"]').count() else act('close'); 
