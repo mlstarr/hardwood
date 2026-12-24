@@ -37,6 +37,10 @@ function autoRotation(t,force){
   ord.forEach((p,i)=>t.min[p.id]=Math.round(w[i]));
   let d=240-sum(Object.values(t.min)),i=5; while(d&&i<200){ const id=ord[i%ord.length].id; t.min[id]+=Math.sign(d); d-=Math.sign(d); i++; }
 }
+/* Skills mean what they mean against this league. As the mix of players changes over the years, the
+   average is held where it started, so shooting and rebounding don't creep. */
+const skillMeans=()=>{ const o={}, L=inLeague().filter(p=>!p.tw).sort((a,b)=>b.ovr-a.ovr).slice(0,330).map(p=>[p,Math.max(4,(p.ovr-60)*1.2)]), W=sum(L.map(x=>x[1])); for(const k of SKILLS) o[k]=sum(L.map(([p,w])=>p.a[k]*w))/W; return o; };
+function holdEra(){ const m=skillMeans(); if(!S.lm0) S.lm0=m; S.dr={}; for(const k of SKILLS) S.dr[k]=clamp(Math.round((m[k]-S.lm0[k])*100)/100,-8,8); }
 /* ---------- one man on one night ---------- */
 function nightOf(p,t,ctx){
   const fit=schemeFit(p,t); let adj=clamp((p.mor-66)/60,-.6,.5)+(fit-50)/22+gauss(0,1.7)+(hasTrait(p,"motor")?.8:0)+(hasTrait(p,"coasts")?(yrsLeft(p)<=1?1.8:-1):0);
@@ -44,7 +48,7 @@ function nightOf(p,t,ctx){
   const bench=!t.start.includes(p.id), po=S.phase==="playoffs"||S.phase==="playin"; if(p.traits&&p.traits.length) adj+=(po?hasTrait(p,"spring")?1.8:hasTrait(p,"shrinks")?-1.8:0:0)+(bench?hasTrait(p,"sixth")?1.3:hasTrait(p,"sulks")?-1.5:0:0)+(hasTrait(p,"road")?(ctx.home?.2:-1.4):0)+(hasTrait(p,"shape")?(!po&&S.day<55?-1.4:-.3):0);
   adj+=(p.tw?-.3:0)+(ctx.late&&p.a.dur<60?-.6:0);
   const oc=(ctx.off-68)*.055, dc=(ctx.def-68)*.055; const e={};
-  for(const k of SKILLS) e[k]=p.a[k]+adj; for(const k of ["fin","mid","thr","pas","hnd"]) e[k]+=oc; for(const k of ["per","rim","drb","stl"]) e[k]+=dc;
+  const dr=S.dr||{}; for(const k of SKILLS) e[k]=p.a[k]+adj-(dr[k]||0); for(const k of ["fin","mid","thr","pas","hnd"]) e[k]+=oc; for(const k of ["per","rim","drb","stl"]) e[k]+=dc;
   if(p.tp&&PH[p.tp.k]) for(const k of ["mid","thr"]) e[k]+=p.tp.k==="hot"?2.4:-2.4;
   if(hasTrait(p,"heat")) for(const k of ["fin","mid","thr"]) e[k]-=1.3; if(hasTrait(p,"watcher")){ e.per-=2.4;e.rim-=1.2;e.iq-=1; }
   const sy=synOf(p);
@@ -82,8 +86,8 @@ function matchups(o,d,plan){
   if(plan==="stopper"||d.f.some(m=>m.sy.includes("stopper")||m.cover)){ const star=O.find(m=>m.sl<=4)||O[0]; const s=D.filter(m=>m.sl<=4).sort((a,b)=>b.e.per+(b.cover?9:0)-a.e.per-(a.cover?9:0))[0]; if(s&&star){ out.set(star,s); D.splice(D.indexOf(s),1); O.splice(O.indexOf(star),1); } }
   const byPos=(a,b)=>a.sl-b.sl; O.sort(byPos);D.sort(byPos); O.forEach((m,i)=>out.set(m,D[i])); return out;
 }
-const BASE={tov:.1500,rim:.622,mid:.392,thr:.312,orb:.248,sf2:.168,sf3:.020,nsf:.082};
-const RIM_AST=.62,MID_AST=.38,THR_AST=.84;
+const BASE={tov:.1610,rim:.629,mid:.399,thr:.322,orb:.248,sf2:.158,sf3:.020,nsf:.082};
+const RIM_AST=.67,MID_AST=.42,THR_AST=.89;
 /* The whole game as a generator. It only ever stops to ask a question when
    somebody is on the bench to answer it. */
 function* playGame(hid,aid,opt){
@@ -121,17 +125,17 @@ function* playGame(hid,aid,opt){
       clock-=Math.min(tick,foul?rf(3,6):tick); off.poss++;
       const sc=(n)=>{ off.pts+=n; for(const m of O.f)m.L.pm+=n; for(const m of D.f)m.L.pm-=n; };
       const cl=q>=4&&clock<=300&&Math.abs(diff)<=8;
-      const fts=(m,n)=>{ let last=false; for(let i=0;i<n;i++){ m.L.fta++; last=chance(clamp(.785+(m.p.a.ftr-77)*.0061+(cl?m.clutch*.006:0),.35,.96)); if(last){m.L.ftm++;m.L.pts++;sc(1);} } return last; };
+      const fts=(m,n)=>{ let last=false; for(let i=0;i<n;i++){ m.L.fta++; last=chance(clamp(.793+(m.p.a.ftr-((S.dr&&S.dr.ftr)||0)-77)*.0061+(cl?m.clutch*.006:0),.35,.96)); if(last){m.L.ftm++;m.L.pts++;sc(1);} } return last; };
       const pfoul=()=>{ const f=wpick(D.fw); f.L.pf++; if(f.L.pf>=6&&!f.out){ f.out=true; say(q,clock,`${f.p.l} fouls out.`); next=clock; } return f; };
-      const board=()=>{ const po=clamp(BASE.orb+((O.orb-68)*.0060-(D.drb-68)*.0045)+(def.t.ds==="zone"?.005:0)+(off.t.os==="inside"?.010:0)+(TN(off)[2]||0)*.55,.12,.44); if(chance(po)){ wpick(O.ow).L.orb++; return true; } wpick(D.dw).L.drb++; return false; };
+      const board=()=>{ const po=clamp(BASE.orb+((O.orb-68)*.0060-(D.drb-68)*.0045)+(def.t.ds==="zone"?.005:0)+(off.t.os==="inside"?.010:0)+(TN(off)[2]||0)*.55,.12,.44); if(chance(po)){ if(chance(.91)) wpick(O.ow).L.orb++; return true; } if(chance(.85)) wpick(D.dw).L.drb++; return false; /* the rest go out of bounds and belong to nobody */ };
       let again=true, guard=0;
       while(again&&guard++<6){ again=false;
         if(foul){ const m=wpick(O.uw); pfoul(); if(!fts(m,2)&&board()) again=false; break; }
         const pt=clamp(BASE.tov+(O.tv-12.8)*.0065-(O.hnd-68)*.0022-O.IQ*.0005+(D.stl-66)*.0016+(def.t.ds==="blitz"?.007:0)-(off.tac.to)*.012+(TN(def)[3]||0)*.3,.07,.22);
-        if(guard===1&&chance(pt)){ const m=wpick(O.uw.map(([x,w])=>[x,w*(1.45-(x.e.hnd-66)*.012)])); m.L.tov++; if(chance(.60+(D.stl-66)*.003)){ wpick(D.sw).L.stl++; } break; }
+        if(guard===1&&chance(pt)){ const m=wpick(O.uw.map(([x,w])=>[x,w*(1.45-(x.e.hnd-66)*.012)])); m.L.tov++; if(chance(.60+(D.stl-66)*.003-.03)){ wpick(D.sw).L.stl++; } break; }
         if(chance(BASE.nsf)){ pfoul(); if(chance(.24)){ const m=wpick(O.uw); if(!fts(m,2)&&board()) again=true; continue; } }
         const m=force||wpick(guard>1?O.ow:O.uw); const g=M.get(m)||D.f[0]; const us_=m.u*100/O.usum; // carrying more than his share costs him
-        const load=clamp((us_-m.u)*.0040*clamp(1-(m.e.hnd-66)*.012,.6,1.35),-.022,.05)+m.tired*.0045, crea=(O.pass-70)*.0018, sp=(O.space-6)*.0016, ty=rnd(); const cb=cl?m.clutch*.006:0;
+        const load=clamp((us_-m.u)*.0040*clamp(1-(m.e.hnd-66)*.012,.6,1.35),-.022,.05)+m.tired*.0045, crea=(O.pass-70)*.0018+clamp(18.5-m.u,-3,8)*.0066, /* men who shoot less get the open ones */ sp=(O.space-6)*.0016, ty=rnd(); const cb=cl?m.clutch*.006:0;
         let r3=m.r3*1.06+.015+(off.tac.thr)*.06+(TN(off)[1]||0)*.25+(off.t.os==="fiveout"?.03:off.t.os==="inside"?-.03:0)+(def.plan==="paint"?.05:0), rr=m.rr+(off.tac.rim)*.06+(off.t.os==="push"?.02:0)+(def.plan==="paint"?-.05:0)-(D.rimD-73)*.0018+clamp(m.e.spd-g.e.spd,-25,25)*.0009;
         if(three){r3=.95;rr=.02;} if(guard>1){ rr=Math.max(rr,.62); r3*=.35; } if(late&&diff<=-3&&clock<30) r3=Math.max(r3,.7);
         const zone=ty<r3?3:ty<r3+rr*(1-Math.max(0,r3-m.r3))?1:2;
@@ -148,7 +152,7 @@ function* playGame(hid,aid,opt){
         if(chance(pm)){ m.L.fgm++; if(zone===3)m.L.tpm++; m.L.pts+=pts; sc(pts);
           const pa=(zone===1?RIM_AST:zone===2?MID_AST:THR_AST)*clamp(1+(O.pass-70)*.006,.75,1.25)*clamp(1.12-(m.e.hnd-66)*.0075,.62,1.2)*(guard>1?.35:1); let by=null;
           if(chance(pa)){ by=wpick(O.pw.filter(x=>x[0]!==m)); by.L.ast++; } if(cl) say(q,clock,`${m.p.l} hits ${zone===3?"a three":zone===2?"a jumper":"at the rim"}${by?`, ${by.p.l} with the assist`:""}.`); }
-        else { const bp=zone===3?.010:clamp((zone===1?.225:.105)*(1+(D.rimD-73)*.022),.03,.42); let bl=null; if(chance(bp)){ bl=wpick(D.bw); bl.L.blk++; } if(cl) say(q,clock,bl?`${bl.p.l} blocks ${m.p.l}.`:`${m.p.l} misses ${zone===3?"from three":"inside the arc"}.`); if(board()) again=true; }
+        else { const bp=zone===3?.010:clamp((zone===1?.262:.122)*(1+(D.rimD-73)*.022),.03,.42); let bl=null; if(chance(bp)){ bl=wpick(D.bw); bl.L.blk++; } if(cl) say(q,clock,bl?`${bl.p.l} blocks ${m.p.l}.`:`${m.p.l} misses ${zone===3?"from three":"inside the arc"}.`); if(board()) again=true; }
         force=null; three=null;
       }
       off=def;

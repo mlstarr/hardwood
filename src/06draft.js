@@ -74,7 +74,7 @@ function startFA(){ for(const t of S.teams) if(t.id!==S.user) for(const p of std
 function endFA(){ let g=0; while(S.faDay<=13&&g++<20) faNight(); while(S.match.length) answerSheet(0,false); S.phase="camp"; campProgress(); for(const t of S.teams) if(t.id!==S.user){ aiFill(t,1); } for(const p of std(me())) if(p.c&&p.c.k==="x")p.c.k="x"; }
 function rosterProblem(){ const t=me(); const n=std(t).length; if(n>ROSTER_MAX) return `You're carrying ${n}. Cut to ${ROSTER_MAX}.`; if(twos(t).length>TWOWAY_MAX) return "Too many two-way players."; if(n<13) return `You only have ${n} men under contract. You need 13.`; return null; }
 function driftSchools(){ for(const s of SCHOOLS){ let w=(S.schoolW[s[0]]||s[3])*rf(.9,1.12); if(chance(.035))w*=chance(.5)?rf(1.35,1.8):rf(.5,.75); w+=(s[3]-w)*.07; S.schoolW[s[0]]=r2(clamp(w,.4,s[3]*3+6)); } }
-function startSeason(){
+function startSeason(){ holdEra();
   S.phase="regular"; S.day=0; for(const t of S.teams){ if(t.id!==S.user) while(std(t).length>ROSTER_MAX||twos(t).length>TWOWAY_MAX) S.phase="regular",trimAI(t); Object.assign(t,{w:0,l:0,pf:0,pa:0,cw:0,cl:0,dw:0,dl:0,hw:0,hl:0,aw:0,al:0,strk:0,l10:[],cupW:0,cupD:0,seed:0,made:0,out:undefined,pi:0,p78:0,inPI:0}); for(let y=S.year;y<=S.year+6;y++) for(const r of [1,2]) if(!S.minted[y+"-"+r+"-"+t.id]){ S.minted[y+"-"+r+"-"+t.id]=1; t.picks.push({y,r,o:t.id}); } t.picks=t.picks.filter(k=>k.y>=S.year); t.scoutsY=0; }
   for(const id in S.players){ const p=S.players[id]; if(p.pro===false||p.ret) continue; p.st=p.team>=0?newLine():null;p.pst=null;p.signed=0; if(p.c&&p.c.k==="x")p.c.k="m"; if(p.exp<0)p.exp=0; }
   for(const t of S.teams){ if(t.hist.length||S.year>S.gm.start) fadeChem(t); t.ps=0; for(const p of roster(t)) if(S.year>S.gm.start) growBadge(p); }
