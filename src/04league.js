@@ -55,7 +55,7 @@ function simDay(live){ // returns true if the user's game was reserved for the b
   if(S.day===CUP_DAY) runCup(); if(S.day===ALLSTAR_DAY) allStar(); if(S.day===DEADLINE_DAY) news("The trade deadline has passed. What you have is what you have — plus the buyout market.","lg");
   return mine;
 }
-const tradesOpen=()=>S.phase!=="playoffs"&&S.phase!=="playin"&&!(S.phase==="regular"&&S.day>=DEADLINE_DAY);
+const tradesOpen=()=>!(S.lot&&S.lot.y===S.year&&S.lot.show)&&S.phase!=="playoffs"&&S.phase!=="playin"&&!(S.phase==="regular"&&S.day>=DEADLINE_DAY);
 const weekNo=()=>Math.floor(S.day/7)+1;
 /* ---------- standings ---------- */
 function sortT(a){ return a.slice().sort((x,y)=>winPct(y)-winPct(x)||(y.cw/(y.cw+y.cl||1))-(x.cw/(x.cw+x.cl||1))||(y.pf-y.pa)-(x.pf-x.pa)); }
@@ -75,12 +75,12 @@ function runCup(){
 function weekTick(){ if(S.day%28===0) monthTick();
   const u=me();
   for(const t of S.teams){ updateMorale(t); if(t.id!==S.user) aiWeek(t); if(chance(.3)) for(const p of roster(t)) if(p.st&&p.st.gp>12) noticeSyn(p,t); }
-  for(const t of S.teams) for(const p of roster(t)) p.kn=Math.min(400,(p.kn||0)+7*(p.gl?.4:p.inj>0?.4:1)*clamp(.8+((t.staff.PD?t.staff.PD.dev:50)-60)/120,.6,1.25)); for(const t of S.teams) phaseTick(t); proScouts(u); tellCoach(u); gymTalk(u);
+  for(const t of S.teams) for(const p of roster(t)) p.kn=Math.min(400,(p.kn||0)+7*(p.gl?.4:p.inj>0?.4:1)*clamp(.8+((t.staff.PD?t.staff.PD.dev:50)-60)/120,.6,1.25)); for(const t of S.teams){ phaseTick(t); voiceTick(t); } promTick(); askTick(); if(S.day===84) midReview(); proScouts(u); tellCoach(u); gymTalk(u);
   if(S.prospects.length){ u.pts=Math.min(u.pts+scoutBudget(u),scoutBudget(u)*7); if(u.auto) autoScout(); }
   for(const t of S.teams) for(const p of roster(t)) if(p.gl||t.id!==S.user&&p.age<=23&&p.exp<=2&&!p.inj&&!(t.min&&t.min[p.id])) p.glW=(p.glW||0)+1;
   if(tradesOpen()){ if(chance(S.day>70?.62:.34)) aiApproach(); const tries=S.day>100?6:S.day>85?4:S.day>55?2:1; for(let i=0;i<tries;i++) if(chance(.6)) aiSwap(); }
   if(S.inbox) S.inbox=S.inbox.filter(o=>S.day-o.d<=21&&o.y===S.year);
-  if(S.day===ALLSTAR_DAY+7) buyouts();
+  if(S.day===126||S.day===133) buyouts();
   demands(); headline();
 }
 function headline(){ const s=S.teams.filter(t=>Math.abs(t.strk||0)>=8); if(s.length&&chance(.5)){ const t=pick(s); news(t.strk>0?`${t.city} have won ${t.strk} straight.`:`${t.city} have dropped ${-t.strk} in a row.`,"lg"); }
@@ -163,8 +163,9 @@ function finishLottery(){ if(lotteryDone()) return; drawLottery(); const order=S
 /* pick obligations settle once the order is known */
 function buildOrder(r1,r2nd){
   const y=S.year, own={}; for(const t of S.teams) for(const pk of t.picks) if(pk.y===y) own[pk.r+"-"+pk.o]={h:t.id,pk};
-  const slot=i=>r1.indexOf(i)+1; for(const k in own){ const {pk}=own[k]; if(pk.r===1&&pk.prot&&slot(pk.o)<=pk.prot){ own[k].h=pk.back!==undefined?pk.back:pk.o; news(`${T(pk.o).city}'s first lands ${ordinal(slot(pk.o))}, inside its top-${pk.prot} protection. ${T(own[k].h).city} keep it.`,own[k].h===S.user||pk.o===S.user?"me":"lg"); } }
+  const slot=i=>r1.indexOf(i)+1; for(const k in own){ const {pk}=own[k]; if(pk.r===1&&pk.prot&&slot(pk.o)<=pk.prot){ const H=own[k].h0=own[k].h, B0=pk.back!==undefined?pk.back:pk.o; own[k].h=B0; if(pk.gm&&H!==B0){ const nx=T(B0).picks.find(q=>q.y===y+1&&q.r===1&&q.o===pk.o&&!q.void&&!q.prot&&!swapLock(q)), sc=T(B0).picks.filter(q=>q.r===2&&q.y>y&&!q.void).sort((a,b)=>a.y-b.y)[0], ow=!pk.rolled&&nx||sc; if(ow){ T(B0).picks.splice(T(B0).picks.indexOf(ow),1); T(H).picks.push(ow); if(ow===nx&&!pk.rolled){ ow.prot=pk.prot;ow.back=B0;ow.gm=1;ow.rolled=1; } if(H===S.user||B0===S.user) news(`Instead, ${T(H).city} get ${T(B0).city}'s ${pickName2(ow)}.`,"me"); } } news(`${T(pk.o).city}'s first lands ${ordinal(slot(pk.o))}, inside its top-${pk.prot} protection. ${T(own[k].h).city} keep it.`,own[k].h===S.user||pk.o===S.user?"me":"lg"); } }
   for(const s of S.swaps.filter(s=>s.y===y)){ const A=own["1-"+s.a],B=own["1-"+s.b]; if(!A||!B||A.h!==s.a||B.h!==s.b) continue; if(slot(s.b)<slot(s.a)&&!(s.p&&slot(s.b)<=s.p)){ A.h=s.b;B.h=s.a; news(`${T(s.a).city} swap firsts with ${T(s.b).city} and move up to ${ordinal(slot(s.b))}.`,s.a===S.user||s.b===S.user?"me":"lg"); } }
+  for(const k in own){ const w=own[k], F=S.teams.find(t=>t.picks.includes(w.pk)); if(F&&F.id!==w.h){ F.picks.splice(F.picks.indexOf(w.pk),1); T(w.h).picks.push(w.pk); } if(!w.pk.void){ delete w.pk.prot;delete w.pk.back;delete w.pk.gm;delete w.pk.rolled; } } S.swaps=S.swaps.filter(s=>s.y>y);
   S.order=[]; let ov=0; [r1,r2nd].forEach((r,i)=>r.forEach(o=>{ const w=own[(i+1)+"-"+o]; if(!w) return; ov++; S.order.push({r:i+1,ov,o,t:w.h,pid:null}); })); S.pick=0;
 }
 /* ---------- getting older ---------- */
@@ -216,7 +217,7 @@ function rollYear(){
     p.lastSt=p.st&&p.st.gp?p.st:null; }
   S.year++; S.cap=r2(S.cap*capGrowth());
   for(const t of S.teams){ t.dead.shift(); t.mle=0; t.taxYears=t.paidTax?(t.taxYears||0)+1:Math.max(0,(t.taxYears||0)-1); t.lastPct=winPct(t); }
-  for(const id in S.players){ const p=S.players[id]; if(p.ret||p.pro===false) continue; p.exp+=p.team>=0||p.st&&p.st.gp?1:0; p.age++; p.tenure=(p.tenure||0)+1; p.renounced=0;p.signed=0;p.wants=p.wants&&yrsLeft(p)>1?1:0;
+  for(const id in S.players){ const p=S.players[id]; if(p.ret||p.pro===false) continue; p.exp+=p.team>=0||p.st&&p.st.gp?1:0; p.age++; p.tenure=(p.tenure||0)+1; p.renounced=0;p.signed=0;p.noBack=undefined;p.wants=p.wants&&yrsLeft(p)>1?1:0;
     if(p.team>=0&&p.c){ p.lastSal=sal(p); p.c.s.shift(); if(!p.c.s.length){ const rk=p.c.k==="rk"; p.bird=p.team; p.birdY=(p.birdY||0)+1; p.rfa=(rk||p.exp<=3)?1:0; p.lastTeam=p.team; const t=T(p.team); t.roster=t.roster.filter(x=>x!==p.id); p.team=-1; p.c=null; p.tenure=0; S.fa.push(p.id); } else p.birdY=(p.birdY||0)+1; }
     else if(p.team>=0&&p.tw){ p.lastSal=minSalary(p); p.bird=p.team;p.birdY=1;p.rfa=1;p.lastTeam=p.team; const t=T(p.team); t.roster=t.roster.filter(x=>x!==p.id);p.team=-1;p.tw=0;S.fa.push(p.id); } }
 }

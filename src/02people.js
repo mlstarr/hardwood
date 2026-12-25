@@ -78,6 +78,8 @@ function makePlayer(pos,target,age,o){
   setPos2(p); rollTraits(p); return p;
 }
 /* real men: skills come from the data; what they become is rolled fresh in every league */
+const plainName=x=>x.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[.']/g,"").replace(/-/g," ").replace(/ (jr|sr|ii|iii|iv)$/,"").trim();
+function setRealOpt(p){ const o=OPTS[plainName(p.f+" "+p.l)]; if(o&&p.c.k!=="rk"&&p.c.s.length===(+o.slice(1))-27+2) p.c.o=o[0]; }
 function loadReal(r){
   const [f,l,t,tw,pp,b,ht,wt,ws,ex,dy,dk,co,a,td,c,h,inj,as,bd,shr]=r;
   const ag=b&&b!=="nan"?Math.floor((Date.UTC(2026,11,23)-Date.parse(b))/31557600000):25;
@@ -98,7 +100,7 @@ function loadReal(r){
   // hands and offensive rebounding predict a little more. Dunks and blocks predict nothing.
   const base=lerpT(ag,[19,20,21,22,23,24,25,26,27],[7,6.3,4.6,3.3,2.3,1.6,1,.6,.2]), ped=dk?clamp((22-dk)/20,-1,1)*.9:-1;
   const sig=((at.ftr-74)/14+(at.stl-66)/11+(at.orb-66)/11)*.45;
-  const exp0=Math.max(0,base+(ag<=25?ped+sig:0)-(p.ovr-74)*.06), sup=gauss(0,ag<=22?3.8:ag<=25?2.6:.9); p.pot=c99(p.ovr+Math.max(0,exp0+sup)); p.pub=clamp(p.ovr+exp0+sup*.25+gauss(0,.8),p.ovr,99); p.kn=t>=0?clamp(ex*45+40,40,240)*(tw?.7:1):0;
+  const exp0=Math.max(0,base+(ag<=25?ped+sig:0)-(p.ovr-74)*.06), sup=gauss(0,ag<=22?3.8:ag<=25?2.6:.9); p.pot=c99(p.ovr+Math.max(0,exp0+sup)); p.pub=clamp(p.ovr+exp0+sup*.25+gauss(0,.8),p.ovr,99); p.kn=t>=0?clamp(ex*45+40,40,240)*(tw?.7:1):0; if(p.c&&!p.tw) setRealOpt(p);
   rollDev(p,1); // rolled fresh every league: what happens next, never a claim about the man
   if(ag>=33&&p.ovr>=80&&!hasDev(p,"ages")){ p.dv=p.dv.filter(d=>DT[d.k].gp!=="age"); giveDev(p,"ages",2); }
   if(t>=0&&(p.kn||0)>=70) for(const d of p.dv) if(!d.s&&chance(.22)) d.s=1;

@@ -13,6 +13,8 @@ Open `index.html` in a browser, or turn on GitHub Pages for this repo (Settings 
 - Badges, lineup chemistry, multi-position players, and coach and owner tendencies
 - Scouting that gives you an opinion instead of the truth: public value, private reads, and hints
 - Development traits and temporary phases that can firm up, fade or turn around
+- Buyouts, stretched contracts, options, protected picks and pick swaps
+- An owner with a win target, coaches who can lose the room, and decisions that land on your desk
 - 2026-27 cap, tax and apron rules, the draft lottery, Bird rights and restricted free agency
 
 ## Build
@@ -38,6 +40,8 @@ node test/dev.js
 python3 test/ui.py
 python3 test/trade.py
 python3 test/lottery.py
+python3 test/deals.py
+node test/career.js 5 23,10
 python3 test/monkey.py 7 200
 ```
 

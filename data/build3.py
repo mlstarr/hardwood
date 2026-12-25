@@ -137,4 +137,5 @@ RT=pd.read_pickle('data/teamreal.pkl');NBA=['ATL','BOS','BKN','CHA','CHI','CLE',
 TEND=[list(x) for x in zip(dv('pace',.8,1),dv('r3',.8,3),dv('orb',.8,3),dv('tovo',.8,3),dv('dep',1,1),dv('top5',.8,1))]
 js+='const PAIRS='+json.dumps(PR,separators=(',',':'))+';\nconst TEND='+json.dumps(TEND,separators=(',',':'))+';\n'
 print('pairs',len(PR)//3)
+js+=open('data/opts.js').read()
 open('src/00data.js','w').write(js);print('bytes',len(js.encode()),'max',max(len(json.dumps(col(o))) for o in out))

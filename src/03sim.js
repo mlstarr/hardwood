@@ -46,6 +46,7 @@ function nightOf(p,t,ctx){
   const fit=schemeFit(p,t); let adj=clamp((p.mor-66)/60,-.6,.5)+(fit-50)/22+gauss(0,1.7)+(hasTrait(p,"motor")?.8:0)+(hasTrait(p,"coasts")?(yrsLeft(p)<=1?1.8:-1):0);
   adj+=ctx.home?.55:-.55; if(ctx.b2b) adj-=1.5+(p.age>=33?1.3:0);
   const bench=!t.start.includes(p.id), po=S.phase==="playoffs"||S.phase==="playin"; if(p.traits&&p.traits.length) adj+=(po?hasTrait(p,"spring")?1.8:hasTrait(p,"shrinks")?-1.8:0:0)+(bench?hasTrait(p,"sixth")?1.3:hasTrait(p,"sulks")?-1.5:0:0)+(hasTrait(p,"road")?(ctx.home?.2:-1.4):0)+(hasTrait(p,"shape")?(!po&&S.day<55?-1.4:-.3):0);
+  adj+=voiceAdj(t);
   adj+=(p.tw?-.3:0)+(ctx.late&&p.a.dur<60?-.6:0);
   const oc=(ctx.off-68)*.055, dc=(ctx.def-68)*.055; const e={};
   const dr=S.dr||{}; for(const k of SKILLS) e[k]=p.a[k]+adj-(dr[k]||0); for(const k of ["fin","mid","thr","pas","hnd"]) e[k]+=oc; for(const k of ["per","rim","drb","stl"]) e[k]+=dc;
