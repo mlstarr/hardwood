@@ -40,6 +40,7 @@ node test/dev.js
 python3 test/ui.py
 python3 test/trade.py
 python3 test/lottery.py
+node test/firsts.js
 python3 test/deals.py
 node test/career.js 5 23,10
 python3 test/monkey.py 7 200

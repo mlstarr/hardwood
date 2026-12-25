@@ -149,7 +149,9 @@ function endSeason(){
 }
 /* 3-2-1: thirty-seven balls among sixteen clubs. The three worst records get two each
    and can't fall past twelfth. Nobody picks first two years running. */
-function lotteryPool(){ const non=sortT(S.teams.filter(t=>!t.made&&!t.inPI)).reverse(), L=[]; non.forEach((t,i)=>L.push({t:t.id,b:i<3?2:3,rel:i<3})); S.teams.filter(t=>t.inPI&&t.pi).forEach(t=>L.push({t:t.id,b:2})); S.teams.filter(t=>t.p78).forEach(t=>{ L.push({t:t.id,b:1}); }); return L.slice(0,16); }
+/* the league can strip a club of a first; then it has no slot, no ball and nothing to sell */
+const stripped=t=>t.picks.some(k=>k.void&&k.r===1&&k.y===S.year&&k.o===t.id);
+function lotteryPool(){ const non=sortT(S.teams.filter(t=>!t.made&&!t.inPI)).reverse(), L=[]; non.forEach((t,i)=>L.push({t:t.id,b:i<3?2:3,rel:i<3})); S.teams.filter(t=>t.inPI&&t.pi).forEach(t=>L.push({t:t.id,b:2})); S.teams.filter(t=>t.p78).forEach(t=>{ L.push({t:t.id,b:1}); }); return L.slice(0,16).filter(x=>!stripped(T(x.t))); }
 function drawBalls(lot,no1){ const N=lot.length, order=[]; let pool=lot.slice();
   for(let pk=1;pk<=N;pk++){ const must=pool.filter(x=>x.rel); let x; if(must.length&&12-pk+1<=must.length&&pk<=12) x=pick(must); else { let c=pool; if(pk===1&&no1!=null) c=c.filter(q=>q.t!==no1); if(!c.length) c=pool; x=wpick(c.map(q=>[q,q.b])); } order.push(x.t); pool=pool.filter(q=>q!==x); } return order; }
 /* everybody's chances, by drawing it a couple of thousand times */
@@ -162,7 +164,7 @@ function finishLottery(){ if(lotteryDone()) return; drawLottery(); const order=S
   news(`${T(r1[0]).city} win the lottery.`,"lg"); if(order.includes(S.user)){ const p=order.indexOf(S.user)+1; news(`The ping-pong balls put our own slot ${ordinal(p)}.`,"me"); } preDraft(); }
 /* pick obligations settle once the order is known */
 function buildOrder(r1,r2nd){
-  const y=S.year, own={}; for(const t of S.teams) for(const pk of t.picks) if(pk.y===y) own[pk.r+"-"+pk.o]={h:t.id,pk};
+  const y=S.year, own={}; for(const t of S.teams) for(const pk of t.picks) if(pk.y===y&&!pk.void) own[pk.r+"-"+pk.o]={h:t.id,pk};
   const slot=i=>r1.indexOf(i)+1; for(const k in own){ const {pk}=own[k]; if(pk.r===1&&pk.prot&&slot(pk.o)<=pk.prot){ const H=own[k].h0=own[k].h, B0=pk.back!==undefined?pk.back:pk.o; own[k].h=B0; if(pk.gm&&H!==B0){ const nx=T(B0).picks.find(q=>q.y===y+1&&q.r===1&&q.o===pk.o&&!q.void&&!q.prot&&!swapLock(q)), sc=T(B0).picks.filter(q=>q.r===2&&q.y>y&&!q.void).sort((a,b)=>a.y-b.y)[0], ow=!pk.rolled&&nx||sc; if(ow){ T(B0).picks.splice(T(B0).picks.indexOf(ow),1); T(H).picks.push(ow); if(ow===nx&&!pk.rolled){ ow.prot=pk.prot;ow.back=B0;ow.gm=1;ow.rolled=1; } if(H===S.user||B0===S.user) news(`Instead, ${T(H).city} get ${T(B0).city}'s ${pickName2(ow)}.`,"me"); } } news(`${T(pk.o).city}'s first lands ${ordinal(slot(pk.o))}, inside its top-${pk.prot} protection. ${T(own[k].h).city} keep it.`,own[k].h===S.user||pk.o===S.user?"me":"lg"); } }
   for(const s of S.swaps.filter(s=>s.y===y)){ const A=own["1-"+s.a],B=own["1-"+s.b]; if(!A||!B||A.h!==s.a||B.h!==s.b) continue; if(slot(s.b)<slot(s.a)&&!(s.p&&slot(s.b)<=s.p)){ A.h=s.b;B.h=s.a; news(`${T(s.a).city} swap firsts with ${T(s.b).city} and move up to ${ordinal(slot(s.b))}.`,s.a===S.user||s.b===S.user?"me":"lg"); } }
   for(const k in own){ const w=own[k], F=S.teams.find(t=>t.picks.includes(w.pk)); if(F&&F.id!==w.h){ F.picks.splice(F.picks.indexOf(w.pk),1); T(w.h).picks.push(w.pk); } if(!w.pk.void){ delete w.pk.prot;delete w.pk.back;delete w.pk.gm;delete w.pk.rolled; } } S.swaps=S.swaps.filter(s=>s.y>y);

@@ -142,12 +142,12 @@ function suitors(p){ pvStamp(); const k="s"+p.id; let r=_PV.get(k); if(r) return
 const aval=(a,t)=>{ if(a.p!==undefined) return privValue(P(a.p),t||me()).v; const m=t?t.mode:"middle"; return (a.sw?swapValue(a.sw):pickValue(a.k,a.prot))*(m==="rebuild"?1.14:m==="contend"?.9:1); };
 const pickName2=k=>`${k.y} ${k.r===1?"first":"second"}${k.prot?` (top-${k.prot} protected)`:""}`;
 const assetName=(a,h)=>a.p!==undefined?nameOf(P(a.p)):a.sw?`right to swap ${a.sw.y} firsts`:`${a.k.o!==h?T(a.k.o).abbr+" ":""}${pickName2(a.prot?{...a.k,prot:a.prot}:a.k)}`;
-/* What a side is really giving up. Taking on a bad contract earns something extra, but nobody hands
-   over a lottery pick to get out of one: the relief covers only part of the price of anything good. */
-function giveVal(g,t){ let pos=0,neg=0; for(const a of g){ const v=aval(a,t); if(v>=0)pos+=v; else neg+=v; } return pos>0?pos+Math.max(neg*.7,-Math.min(pos*.4,190)):neg; }
+/* What a side is giving up, all in. A bad contract counts against whatever is attached to it, so a
+   club can pay with a pick to be rid of one. */
+const giveVal=(g,t)=>sum(g.map(a=>aval(a,t)));
 /* salary matching, aprons, roster spots, the Stepien rule */
 function tradeLegal(A,B,ga,gb){
-  if(!tradesOpen()) return "Trades are closed right now."; if(!ga.length&&!gb.length) return "Nothing on the table."; const pk=ga.concat(gb).filter(a=>a.p===undefined); for(let i=0;i<pk.length;i++) for(let j=i+1;j<pk.length;j++) if(clash(pk[i],pk[j])) return "That pick is in this deal twice."; for(const [t,g] of [[A,ga],[B,gb]]) for(const a of g){ if(a.k){ if(swapLock(a.k)) return `The ${a.k.y} first is tied up in a swap.`; if(a.prot&&(a.k.o!==t.id||a.k.prot||a.k.r!==1)) return "Only your own first can carry a new protection."; } if(a.sw&&!canSwap(T(a.sw.a),T(a.sw.b),a.sw.y)) return `One side doesn't have a clean ${a.sw.y} first to swap.`; } const ps=g=>g.filter(a=>a.p!==undefined).map(a=>P(a.p));
+  if(!tradesOpen()) return "Trades are closed right now."; if(!ga.length&&!gb.length) return "Nothing on the table."; const pk=ga.concat(gb).filter(a=>a.p===undefined); for(let i=0;i<pk.length;i++) for(let j=i+1;j<pk.length;j++) if(clash(pk[i],pk[j])) return "That pick is in this deal twice."; for(const [t,g] of [[A,ga],[B,gb]]) for(const a of g){ if(a.k){ if(a.k.void) return `The league took away that ${a.k.y} first. It can't be traded.`; if(swapLock(a.k)) return `The ${a.k.y} first is tied up in a swap.`; if(a.prot&&(a.k.o!==t.id||a.k.prot||a.k.r!==1)) return "Only your own first can carry a new protection."; } if(a.sw&&!canSwap(T(a.sw.a),T(a.sw.b),a.sw.y)) return `One side doesn't have a clean ${a.sw.y} first to swap.`; } const ps=g=>g.filter(a=>a.p!==undefined).map(a=>P(a.p));
   const test=(t,out,inn)=>{ const so=sum(out.filter(p=>!p.tw).map(sal)),si=sum(inn.filter(p=>!p.tw).map(sal)),post=payroll(t)-so+si,n=t.id===S.user?"You":t.city; const cnt=std(t).length-out.filter(p=>!p.tw).length+inn.filter(p=>!p.tw).length;
     if(twos(t).length-out.filter(p=>p.tw).length+inn.filter(p=>p.tw).length>TWOWAY_MAX) return `${n} would have too many two-way players.`;
     if(cnt>(S.phase==="regular"?ROSTER_MAX:CAMP_MAX)&&t.id===S.user) return `You'd be carrying ${cnt}. Waive somebody or send another body.`; if(cnt>ROSTER_MAX+2&&S.phase==="regular") return `${n} can't fit that many men.`;
