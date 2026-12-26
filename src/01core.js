@@ -2,7 +2,7 @@
    THE FRONT OFFICE: HARDWOOD — a pro basketball front-office simulation
    Module 1: core utilities, constants, the league
    ============================================================ */
-const APP_VERSION="0.11.1";
+const APP_VERSION="0.12";
 function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;var t=Math.imul(a^a>>>15,1|a);
   t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 let RNG=mulberry32(12345);
@@ -42,11 +42,12 @@ function rawOVR(pos,a){
   return W.off+W.gain*(.7*s+.3*(t[0]+t[1]+t[2]+t[3]+t[4])/5);
 }
 const computeOVR=(pos,a)=>clamp(Math.round(rawOVR(pos,a)),25,99);
+const LEAN=.018;
 function shiftOVR(p,d,weights){ // move a man's skills until the number moves by d
-  const goal=clamp(rawOVR(p.pos,p.a)+d,26,99); const g=_W[p.pos].gain;
+  const goal=clamp(rawOVR(p.pos,p.a)+d,26,99); const g=_W[p.pos].gain; const mn=avg(SKILLS.map(k=>p.a[k])),lean={}; for(const k of SKILLS) lean[k]=weights&&d>0?clamp(1+(p.a[k]-mn)*LEAN,.35,1.8):1; // men get better at what they're already good at
   for(let it=0;it<8;it++){
     const gap=goal-rawOVR(p.pos,p.a); if(Math.abs(gap)<.35) break;
-    for(const k of SKILLS){ const w=weights&&weights[k]!==undefined?weights[k]:1; p.a[k]=clamp(p.a[k]+gap/g*w,25,99); }
+    for(const k of SKILLS){ const w=(weights&&weights[k]!==undefined?weights[k]:1)*lean[k]; p.a[k]=clamp(p.a[k]+gap/g*w,25,99); }
   }
   for(const k of SKILLS) p.a[k]=c99(p.a[k]);
   p.ovr=computeOVR(p.pos,p.a);

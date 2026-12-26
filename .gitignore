@@ -5,3 +5,4 @@ data/*.pkl
 data/*.json
 data/*.txt
 data/*_v02.py
+data/hist.js

@@ -63,9 +63,13 @@ function pickName(){
   for(let i=0;i<8;i++){ const f=pick(FIRST),l=pick(LAST); if(!S.names[f+l]){ S.names[f+l]=1; return [f,l]; } }
   return [pick(FIRST),pick(LAST)];
 }
+/* how far apart one man's skills are, set from the real league. Shooting and point-of-attack defense vary most, body and glass least. */
+const SHARP=1.12, WOB={thr:9.5,per:9.5,mid:8.5,iq:7.5,stl:8.5,ftr:7.5,drw:7.5};
+/* how much of the offense a man with these skills runs. Fitted to the real league: scoring and handle raise it, and so does being good. */
+const useOf=p=>clamp(19.4+(p.ovr-75)*.19+Math.max(0,p.ovr-82)*.2+((p.a.fin+p.a.mid+p.a.drw)/3-65)*.206+(p.a.hnd-65)*.183-(p.a.per-65)*.065-(p.a.pas-65)*.058,9,37);
 function makePlayer(pos,target,age,o){
   o=o||{}; const ar=o.arch||pick(ARCH[pos]); const [hm,hs,wm,ws]=BODY[pos]; const a={};
-  for(const k of SKILLS) a[k]=clamp(62+ar[1][k]+gauss(0,o.spread||6),25,99);
+  for(const k of SKILLS) a[k]=clamp(62+ar[1][k]*SHARP+gauss(0,WOB[k]||6.5),25,99);
   a.sta=c99(gauss(74,8)); a.dur=c99(gauss(76,11));
   const [f,l]=o.name||pickName(), ht=o.ht||Math.round(gauss(hm,hs));
   const dh=clamp(ht-hm,-4,4); for(const [k,w] of [["rim",1.8],["drb",1],["orb",.8],["fin",.7],["per",pos<=3?.8:-.3],["spd",-1.5],["hnd",-1.1]]) a[k]=clamp(a[k]+dh*w,25,99); // size shows up in what he can do
@@ -74,6 +78,7 @@ function makePlayer(pos,target,age,o){
     ten:{u:clamp(gauss(ar[2][0],2.5),10,33),r3:clamp(ar[2][1]+gauss(0,.06),0,.85),rr:clamp(ar[2][2]+gauss(0,.05),.05,.85),pf:clamp(gauss(pos>=4?5.2:4.1,.8),2,8),tv:clamp(12.8-(a.iq-62)*.06-(a.hnd-66)*.03+gauss(0,1.5),7,20)},arch:ar[0],school:o.school||pick(SCHOOLS)[0],dr:null,
     wrk:c99(gauss(65,15)),chr:c99(gauss(68,15)),dev:chance(.02)?4:chance(.07)?3:chance(.22)?2:chance(.62)?1:0,ager:gauss(0,1)};
   p.ovr=computeOVR(pos,a); shiftOVR(p,target-p.ovr);
+  p.ten.u=clamp(useOf(p)+gauss(0,2.6),9,36); p.ten.r3=clamp(p.ten.r3+(p.a.thr-62-ar[1].thr*SHARP)*.006,0,.85);
   p.pot=c99(Math.max(p.ovr,o.pot!==undefined?o.pot:p.ovr+Math.max(0,gauss(age<=22?8:age<=25?4:1,3))));
   setPos2(p); rollTraits(p); return p;
 }

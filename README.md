@@ -51,3 +51,8 @@ python3 test/monkey.py 7 200
 Ratings are this project's own estimates, built from public statistics. The in-game "Where the numbers come from" page lists the sources. Development traits and futures for real players are made up fresh in every league and say nothing about the people themselves.
 
 This is an unofficial fan project. It isn't affiliated with or endorsed by the NBA, its teams or its players.
+
+## Careers and comparisons (v0.12)
+- `data/hist.py` turns public box scores since 1980 into seasons measured against their own league's average, and appends them to `src/00data.js`. Run it after `data/build3.py`.
+- Player comps use up to four recent seasons at matching ages, plus height and quality. Prospect comps only see what `scoutView` returns: the shown grade, filed reports, college numbers, size and combine. `test/comps.js` scrambles the hidden ratings and checks that no comp moves.
+- `test/style.js` compares skill shape, usage and scoring spread with real seasons.

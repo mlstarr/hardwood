@@ -1,7 +1,7 @@
 // what each rating is worth: +12 to every man on ten test teams, change in point margin per game (common random numbers)
 const fs=require('fs');const src=['00data','01core','02people','03sim'].map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n');
 new Function('process',src+`
-globalThis.S={nextId:1,players:{},teams:[],cap:164.961,year:2027,names:{},user:-1,phase:"regular",day:20,fa:[]};var news=()=>{},effLvl=()=>2;
+globalThis.S={nextId:1,players:{},teams:[],cap:164.961,year:2027,names:{},user:-1,phase:"regular",day:20,fa:[]};var news=()=>{},effLvl=()=>2,voiceAdj=()=>0;
 S.teams=TEAMS.map((x,i)=>({id:i,abbr:x[2],roster:[],staff:{HC:realCoach(i)}}));S.teams.forEach(t=>{t.os=t.staff.HC.os;t.ds=t.staff.HC.ds;});
 for(const r of REAL){const p=loadReal(r);S.players[p.id]=p;p.inj=0;p.mor=70;p.sup=1;if(p.team>=0)T(p.team).roster.push(p.id);}
 const tm=[3,4,11,12,18,21,23,25,28,29].map(T),N=+(process.argv[2]||3000);

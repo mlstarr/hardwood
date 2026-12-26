@@ -2,7 +2,7 @@
 const fs=require('fs');const src=['00data','01core','02people','03sim'].map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n');
 const RE=JSON.parse(fs.readFileSync(process.env.REAL||__dirname+'/../data/real.json'));
 new Function('RE','fs','process',src+`
-globalThis.S={nextId:1,players:{},teams:[],cap:164.961,year:2027,names:{},user:-1,phase:"regular",day:20,fa:[]};var news=()=>{},effLvl=()=>2;RNG=mulberry32(+(process.argv[2]||7));
+globalThis.S={nextId:1,players:{},teams:[],cap:164.961,year:2027,names:{},user:-1,phase:"regular",day:20,fa:[]};var news=()=>{},effLvl=()=>2,voiceAdj=()=>0;RNG=mulberry32(+(process.argv[2]||7));
 S.teams=TEAMS.map((x,i)=>({id:i,abbr:x[2],roster:[],dead:[0],w:0,l:0,pf:0,pa:0,ps:0,g:0,dep:0,staff:{HC:realCoach(i),OC:makeCoach("OC"),DC:makeCoach("DC")}}));S.teams.forEach(t=>{t.os=t.staff.HC.os;t.ds=t.staff.HC.ds;t.staff.OC.off=68;t.staff.DC.def=68;});
 const key=p=>(p.f+' '+p.l).normalize('NFD').replace(/đ/g,'d').toLowerCase().replace(/[^a-z ]/g,'').replace(/ (jr|sr|ii|iii|iv)$/,'').replace(/ /g,'');
 const id=[];for(const r of REAL){const p=loadReal(r);S.players[p.id]=p;id.push(p.id);if(p.team>=0)T(p.team).roster.push(p.id);p.st=newLine();const q=RE.p[key(p)];p.av=q?Math.min(1,q[0]/29):.15;p.rm=q?q[1]:0;p.mor=70;}

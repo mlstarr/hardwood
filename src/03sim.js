@@ -66,6 +66,7 @@ function five(side,seg,segs,close){
   return bst;
 }
 /* what five men add up to */
+const UEXP=1.5;
 function unit(f,side){
   const e=k=>f.map(m=>m.e[k]); const top=(a,n)=>avg(a.slice().sort((x,y)=>y-x).slice(0,n));
   const has=(k)=>f.filter(m=>m.sy.includes(k)).length;
@@ -78,7 +79,7 @@ function unit(f,side){
   for(const m of f) m.tired=Math.max(0,m.min-m.p.a.sta*.295); // legs: a man past his limit shoots flat and guards worse
   const tv=sum(f.map(m=>m.u*(m.p.ten.tv||12.8)))/usum;
   return {f,chem,IQ,SP,tv,space,pass,rimD,perD,stl:avg(e("stl")),orb:.8*avg(e("orb"))+.2*top(e("orb"),2)+1.6+LP*.04+has("garbage")*1.3,drb:.82*avg(e("drb"))+.18*top(e("drb"),2)+1.3+(avg(e("str"))-66)*.09+LP*.05,hnd:.6*top(e("hnd"),2)+.4*avg(e("hnd")),usum,
-    uw:f.map(m=>[m,Math.pow(m.u,1.22)*(m.force>0?1.05:1)]),pw:f.map(m=>[m,Math.pow(Math.max(5,m.e.pas-32),2.15)]),ow:f.map(m=>[m,Math.pow(Math.max(4,m.e.orb-30),1.65)]),
+    uw:f.map(m=>[m,Math.pow(m.u,UEXP)*(m.force>0?1.05:1)]),pw:f.map(m=>[m,Math.pow(Math.max(5,m.e.pas-32),2.15)]),ow:f.map(m=>[m,Math.pow(Math.max(4,m.e.orb-30),1.65)]),
     dw:f.map(m=>[m,Math.pow(Math.max(4,m.e.drb-24),1.45)]),sw:f.map(m=>[m,Math.pow(Math.max(4,m.e.stl-35),1.7)]),bw:f.map(m=>[m,Math.pow(Math.max(3,m.e.rim*.88+m.e.ath*.12-42),2.7)]),fw:f.map(m=>[m,m.pf])};
 }
 /* who guards whom */

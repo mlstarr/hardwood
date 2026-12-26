@@ -1,7 +1,7 @@
 const fs=require('fs');const src=['00data','01core','02people','03sim'].map(f=>fs.readFileSync(__dirname+'/../src/'+f+'.js','utf8')).join('\n');
 const body=src+`
 globalThis.S={nextId:1,players:{},teams:[],cap:164.961,year:2027,names:{},user:0,phase:"regular",day:20,fa:[]};
-var news=()=>{},effLvl=()=>2; RNG=mulberry32(+(process.argv[2]||7));
+var news=()=>{},effLvl=()=>2,voiceAdj=()=>0; RNG=mulberry32(+(process.argv[2]||7));
 S.teams=TEAMS.map((x,i)=>({id:i,city:x[0],name:x[1],abbr:x[2],conf:x[3],div:x[4],roster:[],dead:DEAD[i]||[0],w:0,l:0,pf:0,pa:0,staff:{HC:realCoach(i),OC:makeCoach("OC"),DC:makeCoach("DC")}}));
 S.teams.forEach(t=>{t.os=t.staff.HC.os;t.ds=t.staff.HC.ds;});
 for(const r of REAL){const p=loadReal(r);S.players[p.id]=p;p.inj=0;if(p.team>=0)T(p.team).roster.push(p.id);p.st=newLine();}
